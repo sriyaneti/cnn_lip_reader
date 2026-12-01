@@ -1,3 +1,5 @@
 # Local project instructions (not committed)
 instructions/
 .DS_Store
+data/*
+!data/README.md
