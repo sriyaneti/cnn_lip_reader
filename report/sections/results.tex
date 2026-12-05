@@ -28,6 +28,6 @@ Augmentation changes the corruption average by \augGridAvgDiffCft{} points relat
 The hardest condition for Ours is \oursGridHardest{}, at \oursGridHardestWer\%.
 
 \paragraph{Generalization to WildVSR.}
-Relative to Pretrained, GRID fine-tuning changes clean WildVSR WER by \bTwoWildCleanDiffPre{}, \augWildCleanDiffPre{} and \oursWildCleanDiffPre{} points and the corruption average by \bTwoWildAvgDiffPre{}, \augWildAvgDiffPre{} and \oursWildAvgDiffPre{} points for Clean FT, Aug FT and Ours.
-% CHECK-DIRECTION: assumes WildVSR clean WER stays near Pretrained and Aug FT / Ours lower the WildVSR corruption average.
-The frozen decoder thus limits forgetting, and robustness learned on GRID partly transfers.
+GRID fine-tuning costs open-vocabulary accuracy even though the decoder is frozen: relative to Pretrained, clean WildVSR WER changes by \bTwoWildCleanDiffPre{}, \augWildCleanDiffPre{} and \oursWildCleanDiffPre{} points and the corruption average by \bTwoWildAvgDiffPre{}, \augWildAvgDiffPre{} and \oursWildAvgDiffPre{} points for Clean FT, Aug FT and Ours.
+% CHECK-DIRECTION: written for Clean FT (+20.4 clean, +13.6 avg); revisit when Aug FT / Ours land.
+The adapted front-end and top encoder blocks specialize to GRID's speakers and six-word grammar.
