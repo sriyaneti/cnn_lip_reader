@@ -6,7 +6,7 @@ Clean / corruption-average WER on unseen GRID speakers is \bOneGridClean/\bOneGr
 Corrupted training clips give most of the robustness gain and the consistency loss a smaller one.
 
 \paragraph{Limitations and future work.}
-One 8\,GB laptop GPU limited us to partial fine-tuning, a single run per model and evaluation on subsets (200 GRID and 100 WildVSR clips), so small differences between models are within noise; the corruptions are synthetic and applied after mouth cropping, whereas real low-quality video also degrades face detection.
+One 8\,GB laptop GPU limited us to partial fine-tuning, a single run per model and evaluation on subsets (200 GRID and 100 WildVSR clips), so small differences between models may be noise; the corruptions are synthetic and applied after mouth cropping, whereas real low-quality video also degrades face detection.
 With more compute we would fine-tune the full model with several seeds, evaluate on the full test sets, train on open-vocabulary data so that gains transfer beyond GRID's grammar, and test on naturally degraded footage.
 
 Code is available at: \url{https://github.com/sriyaneti/cnn_lip_reader}.

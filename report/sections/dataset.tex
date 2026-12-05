@@ -6,11 +6,11 @@ GRID~\cite{cooke2006grid} contains 1,000 sentences from each of 34 speakers reco
 Video for speaker 21 is unavailable, leaving 33,000 clips of 3\,s (75 frames).
 Every sentence follows the grammar \emph{command, color, preposition, letter, digit, adverb} (e.g. ``place blue at F two now'') over a 51-word vocabulary.
 GRID is distributed on Zenodo under CC BY 4.0.
-We use the unseen-speaker split of LipNet~\cite{assael2016lipnet}: speakers 1, 2, 20 and 22 form the test set and speakers 3 and 4 the validation set, giving 27,000 training, 2,000 validation and 4,000 test clips.
+As in LipNet~\cite{assael2016lipnet}, speakers 1, 2, 20 and 22 form the test set; we hold out speakers 3 and 4 for validation, giving 27,000 training, 2,000 validation and 4,000 test clips.
 Because of our compute budget (a single 8\,GB laptop GPU), we evaluate on fixed subsets: 200 test clips (50 per test speaker) and 300 validation clips (150 from each of speakers 3 and 4), sampled once with a fixed seed.
 
 \paragraph{WildVSR.}
-WildVSR~\cite{djilali2024wildvsr} is an English test set of 2,853 YouTube clips with an open vocabulary and varied pose, lighting and resolution.
+WildVSR~\cite{djilali2024wildvsr} is an English test set of 2,854 YouTube clips with an open vocabulary and varied pose, lighting and resolution.
 We use it only for evaluation, to measure whether fine-tuning on GRID's narrow grammar harms general lip reading; we report results on a fixed subset of 100 clips.
 
 \paragraph{Preprocessing.}

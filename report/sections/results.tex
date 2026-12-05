@@ -18,9 +18,9 @@ Table~\ref{tab:results} and Figure~\ref{fig:wer_by_corruption} report WER on cle
 
 \paragraph{Pretrained model.}
 Zero-shot, the pretrained model reaches \bOneWildClean\% WER on clean WildVSR.
-Its WER rises to \bOneWildAvg\% averaged over the ten corrupted conditions, but unevenly: mild blur leaves WER unchanged (\bOneWildBlurMild\%), low resolution raises it to \bOneWildLowresMild\% at $\times$4 and \bOneWildLowresSevere\% at $\times$8, and occluding 30\% of the mouth crop pushes WER above 100\% (\bOneWildOcclSevere\%, more insertions than reference words).
+Its WER rises to \bOneWildAvg\% averaged over the ten corrupted conditions, but unevenly: mild blur barely changes WER (\bOneWildBlurMild\%), low resolution raises it to \bOneWildLowresMild\% at $\times$4 and \bOneWildLowresSevere\% at $\times$8, and occluding 30\% of the mouth crop pushes WER above 100\% (\bOneWildOcclSevere\%; insertions also count as errors).
 On GRID the same model fails even on clean video (\bOneGridClean\% WER; \bOneGridAvg\% corruption average).
-It recovers the adverb in 27.0\% of clips but the command, color or letter in under 4\% (Table~\ref{tab:slots}), so it reads some visual information but cannot map it onto GRID's vocabulary.
+Every word position is near or below chance except the digit (17.5\% vs.\ 10\%; Table~\ref{tab:slots}): it outputs open-vocabulary words, not GRID's.
 
 \paragraph{Fine-tuned models on GRID.}
 On the unseen test speakers, clean WER is \bTwoGridClean\%, \augGridClean\% and \oursGridClean\% for Clean FT, Aug FT and Ours (Clean FT: 4.44\% on the validation speakers), and corruption-average WER is \bTwoGridAvg\%, \augGridAvg\% and \oursGridAvg\%.
@@ -30,4 +30,4 @@ The hardest condition for Ours is \oursGridHardest{}, at \oursGridHardestWer\%.
 \paragraph{Generalization to WildVSR.}
 GRID fine-tuning costs open-vocabulary accuracy even though the decoder is frozen: relative to Pretrained, clean WildVSR WER changes by \bTwoWildCleanDiffPre{}, \augWildCleanDiffPre{} and \oursWildCleanDiffPre{} points and the corruption average by \bTwoWildAvgDiffPre{}, \augWildAvgDiffPre{} and \oursWildAvgDiffPre{} points for Clean FT, Aug FT and Ours.
 % CHECK-DIRECTION: written for Clean FT (+20.4 clean, +13.6 avg); revisit when Aug FT / Ours land.
-The adapted front-end and top encoder blocks specialize to GRID's speakers and six-word grammar.
+Clean FT's WildVSR outputs drift to GRID words (``bin \dots\ g zero''; Table~\ref{tab:examples}).

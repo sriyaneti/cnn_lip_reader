@@ -23,9 +23,9 @@ At test time we decode with beam search using joint CTC/attention scores~\cite{w
 \paragraph{Training strategy.}
 GRID is small and has a fixed six-word grammar, so updating all 250.4M parameters risks overfitting and forgetting the general-purpose representations learned on LRS3.
 We therefore use partial fine-tuning: we update the visual front-end, the 512$\to$768 projection, the top $k=3$ of the 12 Conformer blocks and the encoder's final LayerNorm (54.2M of the 250.4M parameters), and freeze the lower nine Conformer blocks, the CTC head and the entire decoder.
-The front-end adapts to GRID's recording conditions and to corrupted inputs, while the frozen decoder preserves the LRS3-trained language model needed for open-vocabulary speech such as WildVSR.
+We fixed $k{=}3$ and $\beta{=}0.15$ (${\approx}20\%$ of the initial loss) without a search, as compute allowed one run per model.
 We optimize with AdamW~\cite{loshchilov2019adamw} (peak learning rate $10^{-4}$ with warm-up and cosine decay, 2,500 steps of 32 clips, bfloat16 mixed precision) on 2,997 training clips, 111 per training speaker; Appendix~\ref{sec:hyperparams} lists all hyperparameters.
-Baseline~2, Aug FT and our model use identical settings and differ only in the augmentation and consistency loss below.
+Clean FT, Aug FT and our model use identical settings and differ only in the augmentation and consistency loss below.
 
 \paragraph{Corruption augmentation.}
 During training of Aug FT and our model, each clip is corrupted with probability $p=0.5$: one of the five corruptions of Table~\ref{tab:corruptions} and one of its two severities are sampled uniformly and applied to the whole $96\times96$ clip, with the occlusion position and dropped frames redrawn for every clip.
@@ -39,6 +39,6 @@ Let $h_t(\cdot) \in \mathbb{R}^{768}$ be the encoder output at frame $t$ (after 
 \begin{equation}
 \mathcal{L}_{\text{ours}} = \lambda\,\mathcal{L}_{\text{CTC}}(\tilde{\mathbf{x}}) + (1-\lambda)\,\mathcal{L}_{\text{CE}}(\tilde{\mathbf{x}}) + \beta\,\frac{1}{\sum_b T_b}\sum_{b}\sum_{t=1}^{T_b}\big\lVert h_t(\tilde{\mathbf{x}}_b) - \operatorname{sg}\!\left[h_t(\mathbf{x}_b)\right]\big\rVert_2^2 ,
 \end{equation}
-where the CTC and CE terms are computed on the corrupted view only, $\operatorname{sg}$ stops the gradient, so the clean view acts as a fixed target computed with the current weights (dropout off, BatchNorm statistics not updated), and $\beta = 0.15$.
-Uncorrupted clips differ from their target only through dropout.
+where the CTC and CE terms are computed on the corrupted view only, $\operatorname{sg}$ stops the gradient, so the clean view acts as a fixed target computed with the current weights (dropout off, BN running statistics restored), and $\beta = 0.15$.
+Uncorrupted clips differ from it only via dropout and BN batch statistics.
 The term needs one extra forward pass of the clean view through the front-end and encoder, without gradients; plain augmentation ($\beta=0$) and our method ($\beta>0$) differ only in this term.
