@@ -1,7 +1,11 @@
 """Evaluate an auto_avsr VSR model on mouth crops under clean + corrupted conditions.
 
 python src/evaluate.py --ckpt checkpoints/vsr_trlrs3_base.pth --data data/crops/grid_test \
-    --conditions all --out results/base_grid.csv [--limit N] [--beam 5]
+    --conditions all --out results/base_grid.csv [--limit N] [--beam 5] [--shard I/N] [--threads T]
+
+--shard I/N processes only clips whose manifest index (after --limit) satisfies index % N == I. Corruptions are
+seeded per (clip, condition), so the union of N shards equals an unsharded run; combine with src/merge_shards.py
+(src/eval_parallel.sh does both).
 """
 import argparse
 import csv
@@ -83,12 +87,21 @@ def main():
     ap.add_argument("--device", default="mps" if torch.backends.mps.is_available() else "cpu",
                     help="device for frontend+encoder")
     ap.add_argument("--dec_device", default="cpu", help="device for beam search (auto_avsr CTC scorer is CPU/CUDA only)")
+    ap.add_argument("--shard", default=None, help="I/N: only clips with index %% N == I (applied after --limit)")
+    ap.add_argument("--threads", type=int, default=None, help="torch CPU threads (set when running shards in parallel)")
     a = ap.parse_args()
+    if a.threads:
+        torch.set_num_threads(a.threads)
 
     conds = CONDITIONS if a.conditions == "all" else a.conditions.split(",")
     data = Path(a.data)
     with open(data / "manifest.csv") as f:
         items = list(csv.DictReader(f))[: a.limit]
+    if a.shard:
+        si, sn = (int(v) for v in a.shard.split("/"))
+        assert 0 <= si < sn, f"bad --shard {a.shard}"
+        items = items[si::sn]
+        print(f"shard {si}/{sn}: {len(items)} clips", flush=True)
 
     tt = TextTransform()
     device = torch.device(a.device)
@@ -119,10 +132,22 @@ def main():
     n = len(items) * len(conds)
     print(f"{n} decodes in {dt:.1f}s ({dt / max(n, 1):.2f}s/decode, beam={a.beam}, device={device}, dec_device={dec_device})")
 
+    write_rows(rows, out)
+    if a.shard:  # per-shard summaries are meaningless; src/merge_shards.py writes the real one
+        print("wrote", out)
+        return
+    write_summary(rows, conds, out)
+
+
+def write_rows(rows, out):
     with open(out, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["condition", "id", "ref", "hyp", "clip_wer"])
         w.writeheader(); w.writerows(rows)
 
+
+def write_summary(rows, conds, out):
+    """Corpus-level WER per condition over all rows (+ corrupt_avg), written to <out stem>_summary.csv."""
+    out = Path(out)
     summ = []
     for c in conds:
         r = [x for x in rows if x["condition"] == c]
