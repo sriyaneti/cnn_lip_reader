@@ -4,12 +4,8 @@ We measured how a strong pretrained lip-reading model degrades under five visual
 \todo{2--3 sentences with the headline numbers: clean vs.\ corruption-average WER for Pretrained, Clean FT, Aug FT and Ours on GRID; which corruption was hardest; whether WildVSR WER changed after fine-tuning.}
 \todo{One sentence on why: e.g.\ adapting the front-end is enough / not enough to recover low-resolution input; frozen decoder did / did not prevent forgetting.}
 
-\paragraph{Limitations.}
-Our compute budget (one 8\,GB laptop GPU) limited us to partial fine-tuning, a single training run per model, and evaluation on subsets (200 GRID and 100 WildVSR clips), so small differences between models are within noise.
-The corruptions are synthetic and applied to the mouth crop; real low-quality video also degrades face detection and cropping, which we do not model.
-
-\paragraph{Future work.}
-With more compute we would fine-tune the full model on all 27k training clips with several seeds, evaluate on the full test sets, and train on open-vocabulary data so that robustness gains transfer beyond GRID's fixed grammar.
-We would also test on naturally degraded footage rather than synthetic corruptions, and compare against restoring the video (e.g.\ super-resolution) before recognition.
+\paragraph{Limitations and future work.}
+One 8\,GB laptop GPU limited us to partial fine-tuning, a single run per model and evaluation on subsets (200 GRID and 100 WildVSR clips), so small differences between models are within noise; the corruptions are synthetic and applied after mouth cropping, whereas real low-quality video also degrades face detection.
+With more compute we would fine-tune the full model with several seeds, evaluate on the full test sets, train on open-vocabulary data so that gains transfer beyond GRID's grammar, and test on naturally degraded footage.
 
 Code is available at: \url{https://github.com/sriyaneti/cnn_lip_reader}.

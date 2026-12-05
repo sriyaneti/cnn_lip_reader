@@ -1,0 +1,11 @@
+\appendix
+\section{Hyperparameters}
+\label{sec:hyperparams}
+We tuned hyperparameters on the GRID validation speakers (s3, s4) using clean-validation WER.
+\todo{Learning rate (and any per-module rates for front-end vs.\ encoder), weight decay, AdamW betas, LR schedule and warmup, batch size, number of epochs/steps and early-stopping criterion, number of unfrozen Conformer blocks $k$, GPU and training time. Note which values were searched and which were taken from Auto-AVSR.}
+
+\section{Full results}
+\label{sec:appendix}
+\input{sections/results_table_full}
+\input{sections/slot_table}
+\input{sections/examples_table}

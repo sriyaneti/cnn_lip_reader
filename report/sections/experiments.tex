@@ -7,19 +7,13 @@ We evaluate four models with the same architecture and decoding settings:
 (2)~\emph{Clean FT}, the same checkpoint fine-tuned on clean GRID (Baseline~2);
 (3)~\emph{Aug FT}, fine-tuned on GRID with the corruption augmentation of Section~\ref{sec:methods}; and
 (4)~\emph{Ours}, Aug FT plus the consistency loss.
-Clean FT separates the effect of the corruptions from the effect of simply adapting to GRID, and Aug FT separates the effect of the consistency loss from that of augmentation.
+Clean FT isolates the effect of adapting to GRID, and Aug FT isolates the consistency loss from augmentation.
 
 \paragraph{Evaluation data.}
-All GRID numbers are on speakers unseen in training (s1, s2, s20, s22): 200 clips, 50 per speaker, sampled once with a fixed seed.
-WildVSR numbers are on 100 clips sampled the same way.
-Every clip is evaluated in 11 conditions: clean, and each of the five corruptions of Table~\ref{tab:corruptions} at both severities.
-Corruptions are applied to the $96\times96$ mouth crop before normalization, and the random occlusion position and dropped frames are seeded per clip and condition, so all models see exactly the same corrupted frames.
+We use the fixed test subsets of Section~\ref{sec:dataset} (200 GRID clips from unseen speakers, 100 WildVSR clips), each evaluated clean and under all ten corruption--severity combinations.
+Random occlusion positions and dropped frames are seeded per clip and condition, so all models see identical corrupted frames.
 
-\paragraph{Metric.}
-We report word error rate, $\text{WER} = (S + D + I)/N$, where $S$, $D$ and $I$ are the word substitutions, deletions and insertions against a reference of $N$ words, pooled over all clips of a condition.
-References and hypotheses are upper-cased and stripped of punctuation.
-``Corruption avg.'' is the mean WER over the ten corrupted conditions.
-
-\paragraph{Decoding.}
-We decode with beam search (beam size 5), scoring hypotheses with $0.9$ attention-decoder and $0.1$ CTC log-probability and no external language model, so results reflect only what the model reads from the lips.
-Model selection for the fine-tuned models uses clean WER on the validation speakers (s3, s4); test speakers are never used for tuning.
+\paragraph{Metric and decoding.}
+We report word error rate, $\text{WER} = (S + D + I)/N$ (word substitutions, deletions and insertions over $N$ reference words), pooled over the clips of a condition; ``Corruption avg.'' is the mean over the ten corrupted conditions.
+We decode with beam search (beam 5, $0.9$ attention and $0.1$ CTC score) and no external language model, so results reflect only what the model reads from the lips.
+Fine-tuned models are selected by clean WER on the validation speakers.
