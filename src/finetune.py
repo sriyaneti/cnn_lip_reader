@@ -138,7 +138,10 @@ def make_loaders(args, text, device):
     val_dl = None
     if val_rows:
         val_ds = vc.CropDataset(val_rows, text, train=False)
-        val_dl = torch.utils.data.DataLoader(val_ds, batch_size=args.val_batch_size, shuffle=False, **kw)
+        # num_workers=0: validation is decode-bound, and on Windows every extra worker process
+        # re-imports torch's CUDA DLLs (WinError 1455 "paging file is too small" at the first validation).
+        val_dl = torch.utils.data.DataLoader(val_ds, batch_size=args.val_batch_size, shuffle=False,
+                                             num_workers=0, collate_fn=vc.collate)
     return train_dl, val_dl, len(train_rows), len(val_rows)
 
 
