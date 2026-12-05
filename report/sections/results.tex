@@ -30,4 +30,4 @@ Its weight was not tuned, and the term grows from about 20\% to half of the trai
 
 \paragraph{Generalization to WildVSR.}
 GRID fine-tuning costs open-vocabulary accuracy even though the decoder is frozen: relative to Pretrained, clean WildVSR WER changes by \bTwoWildCleanDiffPre{}, \augWildCleanDiffPre{} and \oursWildCleanDiffPre{} points and the corruption average by \bTwoWildAvgDiffPre{}, \augWildAvgDiffPre{} and \oursWildAvgDiffPre{} points for Clean FT, Aug FT and Ours.
-No fine-tuned model is significantly better than another there, and Clean FT's outputs drift to GRID words (``bin \dots\ g zero''; Table~\ref{tab:examples}).
+Augmentation does not help there, Ours is worse than Clean FT on the corruption average (CI $[0.7,6.2]$), and Clean FT's outputs drift to GRID words (``bin \dots\ g zero''; Table~\ref{tab:examples}).
