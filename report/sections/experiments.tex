@@ -3,8 +3,8 @@
 
 \paragraph{Models compared.}
 We evaluate four models with the same architecture and decoding settings:
-(1)~\emph{Pretrained}, the released Auto-AVSR LRS3 visual-only checkpoint~\cite{ma2023autoavsr} with no further training (Baseline~1);
-(2)~\emph{Clean FT}, the same checkpoint fine-tuned on clean GRID (Baseline~2);
+(1)~\emph{Pretrained}, the released Auto-AVSR LRS3 visual-only checkpoint~\cite{ma2023autoavsr} with no further training;
+(2)~\emph{Clean FT}, the same checkpoint fine-tuned on clean GRID;
 (3)~\emph{Aug FT}, fine-tuned on GRID with the corruption augmentation of Section~\ref{sec:methods}; and
 (4)~\emph{Ours}, Aug FT plus the consistency loss.
 Clean FT isolates the effect of adapting to GRID, and Aug FT isolates the consistency loss from augmentation.
