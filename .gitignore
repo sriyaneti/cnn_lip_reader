@@ -9,3 +9,8 @@ data/*
 CLAUDE.local.md
 CLAUDE.md
 .claude/
+
+# Local env, third-party code, caches, weights
+third_party/
+.cache/
+checkpoints/
