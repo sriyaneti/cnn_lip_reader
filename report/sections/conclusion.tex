@@ -1,7 +1,6 @@
 \section{Conclusion, Future Work and Code}
 \label{sec:conclusion}
 We measured how a strong pretrained lip-reading model degrades under five visual corruptions and tested whether corruption-augmented partial fine-tuning on GRID, with and without a consistency loss, repairs that degradation.
-Clean / corruption-average WER on unseen GRID speakers is \bOneGridClean/\bOneGridAvg\% for Pretrained, \bTwoGridClean/\bTwoGridAvg\% for Clean FT, \augGridClean/\augGridAvg\% for Aug FT and \oursGridClean/\oursGridAvg\% for Ours.
 Corruption augmentation gives the robustness gain at no cost on clean GRID video; the consistency loss adds nothing on average, and every fine-tuned model is worse than Pretrained on WildVSR.
 
 \paragraph{Limitations and future work.}

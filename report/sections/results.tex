@@ -9,8 +9,7 @@
   \centering
   \includegraphics[width=\linewidth]{figures/wer_by_corruption.pdf}
   \caption{WER per test condition on GRID (left) and WildVSR (right) for the pretrained model,
-  clean fine-tuning, corruption augmentation and our consistency-regularized fine-tuning. Dotted lines separate the clean
-  condition and the corruption average from the individual corruptions.}
+  clean fine-tuning, corruption augmentation and our consistency-regularized fine-tuning.}
   \label{fig:wer_by_corruption}
 \end{figure}
 
@@ -24,7 +23,7 @@ Every word position is near or below chance except the digit (17.5\% vs.\ 10\%; 
 
 \paragraph{Fine-tuned models on GRID.}
 On the unseen test speakers, clean WER is \bTwoGridClean\%, \augGridClean\% and \oursGridClean\% for Clean FT, Aug FT and Ours, and corruption-average WER is \bTwoGridAvg\%, \augGridAvg\% and \oursGridAvg\%.
-Augmentation changes the corruption average by \augGridAvgDiffCft{} points relative to Clean FT (95\% CI $[-5.9,-4.5]$, paired bootstrap, Table~\ref{tab:significance}), mostly through 30\% occlusion (\bTwoGridOcclSevere\% $\to$ \augGridOcclSevere\%), at no cost on clean video, and all models are worst under 30\% occlusion.
+Augmentation changes the corruption average by \augGridAvgDiffCft{} points relative to Clean FT (95\% CI $[-5.9,-4.5]$, paired bootstrap, Table~\ref{tab:significance}), mostly through 30\% occlusion (\bTwoGridOcclSevere\% $\to$ \augGridOcclSevere\%), at no cost on clean video.
 The consistency loss does not add to this: Ours differs from Aug FT by \oursGridAvgDiffAug{} points on the corruption average (95\% CI $[-0.4,0.7]$) and is better only under 30\% occlusion (\augGridOcclSevere\% $\to$ \oursGridOcclSevere\%, CI $[-3.7,-0.3]$).
 Its weight was not tuned, and the term grows from about 20\% to half of the training loss.
 
