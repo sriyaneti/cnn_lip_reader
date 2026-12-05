@@ -2,7 +2,7 @@
 \label{sec:related}
 
 \paragraph{Lip reading.}
-LipNet~\cite{assael2016lipnet} is the first lip reading model to be evaluated on sentence-level datasets.
+LipNet~\cite{assael2016lipnet} is the first end-to-end sentence-level lip reading model.
 It was trained using a CTC loss~\cite{graves2006ctc} on the GRID dataset~\cite{cooke2006grid}.
 Chung et al.~\cite{chung2017lip} moved VSR to broadcast sentences.
 Current state-of-the-art models pair up a ResNet-18~\cite{he2016deep} on the front end with a Conformer~\cite{gulati2020conformer} encoder and a Transformer~\cite{vaswani2017attention} decoder trained with a hybrid CTC/attention loss~\cite{ma2022visual}.
@@ -19,4 +19,4 @@ For audio-visual recognition, Hong et al.~\cite{hong2023watch} model visual corr
 
 \paragraph{Our work.}
 Prior VSR work mostly reports clean accuracy or, as in~\cite{hong2023watch}, relies on audio to compensate for corrupted video.
-Building on partial fine-tuning of pretrained features~\cite{yosinski2014transferable}, we apply an ImageNet-C-style protocol to a visual-only pretrained model on two domains (GRID and WildVSR), with low resolution as the main corruption, and test whether partial fine-tuning with corruption augmentation and a clean--corrupted consistency loss improves robustness without hurting out-of-domain performance.
+Building on partial fine-tuning of pretrained features~\cite{yosinski2014transferable}, we apply an ImageNet-C-style protocol to a visual-only pretrained model on two domains (GRID and WildVSR), and test whether partial fine-tuning with corruption augmentation and a clean--corrupted consistency loss improves robustness without hurting out-of-domain performance.
