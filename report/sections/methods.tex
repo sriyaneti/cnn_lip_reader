@@ -37,4 +37,16 @@ During training of our model, each clip is corrupted with probability $p=0.5$; i
 \emph{frame drop} (each frame is replaced by the previous one with probability 0.2 or 0.4, simulating dropped frames at a constant frame rate); and
 \emph{JPEG compression} (quality 20 or 8, applied per frame).
 The same corruption functions with fixed random seeds generate the GRID-C and WildVSR-C test sets, so each corrupted test clip is reproducible.
+
+\paragraph{Consistency regularisation (our method).}
+Augmentation alone only tells the model that a corrupted clip has a given transcript.
+We additionally ask the encoder to represent a corrupted clip like its clean version.
+For each training clip we form two views with the same random crop, flip and time mask: the (possibly corrupted) input $\tilde{\mathbf{x}}$ and its clean counterpart $\mathbf{x}$.
+Let $h_t(\cdot) \in \mathbb{R}^{768}$ be the Conformer encoder output at frame $t$. We minimise
+\begin{equation}
+\mathcal{L}_{\text{ours}} = \lambda\,\mathcal{L}_{\text{CTC}}(\tilde{\mathbf{x}}) + (1-\lambda)\,\mathcal{L}_{\text{CE}}(\tilde{\mathbf{x}}) + \beta\,\frac{1}{T}\sum_{t=1}^{T}\big\lVert h_t(\tilde{\mathbf{x}}) - \operatorname{sg}\!\left[h_t(\mathbf{x})\right]\big\rVert_2^2 ,
+\end{equation}
+where $\operatorname{sg}$ stops the gradient, so the clean view acts as a fixed target computed with the current weights, and $\beta = $ \todo{value}.
+The term is zero for clips that were not corrupted, and it needs only one extra forward pass through the front-end and encoder without gradients.
+We compare three fine-tuned models trained with identical settings: clean fine-tuning ($p=0$), plain augmentation ($p=0.5$, $\beta=0$) and our method ($p=0.5$, $\beta>0$); the last two differ only in the consistency term.
 Corruptions are applied after mouth cropping, to the $96\times96$ crop; at test time every clip is evaluated under all ten corruption--severity combinations.
