@@ -54,7 +54,7 @@ Lip-reading models are trained and benchmarked on clean, high-resolution video, 
 We measure how the pretrained Auto-AVSR visual-only model degrades under five such corruptions at two severities, on the GRID corpus and on the in-the-wild WildVSR test set, and test whether partially fine-tuning it on GRID improves robustness.
 We propose consistency-regularized fine-tuning, which adds to corruption augmentation a loss that pulls the encoder representation of a corrupted clip toward that of its clean version, and compare it against the pretrained model, clean fine-tuning and plain corruption augmentation.
 Zero-shot, the pretrained model reaches \bOneWildClean\% WER on clean WildVSR and \bOneWildAvg\% averaged over corruptions, with occlusion and frame drops the most damaging, and it fails on GRID even when clean (\bOneGridClean\% WER).
-After fine-tuning, clean and corruption-average GRID WER are \bTwoGridClean\% and \bTwoGridAvg\% for clean fine-tuning, \augGridClean\% and \augGridAvg\% for augmentation, and \oursGridClean\% and \oursGridAvg\% for our method. Fine-tuning on GRID, however, raises clean WildVSR WER from \bOneWildClean\% to \bTwoWildClean\% or more.
+After fine-tuning, clean and corruption-average GRID WER are \bTwoGridClean\% and \bTwoGridAvg\% for clean fine-tuning, \augGridClean\% and \augGridAvg\% for augmentation, and \oursGridClean\% and \oursGridAvg\% for our method. Augmentation accounts for the robustness gain; the consistency loss adds none on average and helps only under heavy occlusion. All GRID fine-tuning raises clean WildVSR WER, from \bOneWildClean\% to \bTwoWildClean\% or more.
 \end{abstract}
 
 \input{sections/introduction}

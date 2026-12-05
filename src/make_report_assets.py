@@ -91,7 +91,7 @@ def make_table(data, path, keep=None, label="tab:results", place="t", note=""):
         r"  \centering",
         r"  \caption{Word error rate (WER, \%, lower is better) on clean and corrupted test video. "
         r"Each corruption is applied at two severities; ``Corruption avg.'' is the mean over all ten "
-        r"corrupted conditions. " + note + r"Best value per row in \textbf{bold}; ``--'' = not yet evaluated.}",
+        r"corrupted conditions. " + note + r"Best value per row in \textbf{bold}.}",
         r"  \label{" + label + "}",
         r"  \small",
         r"  \begin{tabular}{l" + "r" * len(MODELS) + "}",

@@ -1,9 +1,8 @@
 \section{Conclusion, Future Work and Code}
 \label{sec:conclusion}
 We measured how a strong pretrained lip-reading model degrades under five visual corruptions and tested whether corruption-augmented partial fine-tuning on GRID, with and without a consistency loss, repairs that degradation.
-Clean / corruption-average WER on unseen GRID speakers is \bOneGridClean/\bOneGridAvg\% for Pretrained, \bTwoGridClean/\bTwoGridAvg\% for Clean FT, \augGridClean/\augGridAvg\% for Aug FT and \oursGridClean/\oursGridAvg\% for Ours; the hardest corruption for Ours is \oursGridHardestType{} on GRID and \oursWildHardestType{} on WildVSR, where its corruption average is \oursWildAvg\% against \bOneWildAvg\% zero-shot.
-% CHECK-DIRECTION: assumes Aug FT and Ours beat Clean FT under corruption, Ours adds a smaller gain over Aug FT, and WildVSR WER stays near Pretrained.
-Corrupted training clips give most of the robustness gain and the consistency loss a smaller one.
+Clean / corruption-average WER on unseen GRID speakers is \bOneGridClean/\bOneGridAvg\% for Pretrained, \bTwoGridClean/\bTwoGridAvg\% for Clean FT, \augGridClean/\augGridAvg\% for Aug FT and \oursGridClean/\oursGridAvg\% for Ours.
+Corruption augmentation gives the robustness gain at no cost on clean GRID video; the consistency loss adds nothing on average, and every fine-tuned model is worse than Pretrained on WildVSR.
 
 \paragraph{Limitations and future work.}
 One 8\,GB laptop GPU limited us to partial fine-tuning, a single run per model and evaluation on subsets (200 GRID and 100 WildVSR clips), so small differences between models may be noise; the corruptions are synthetic and applied after mouth cropping, whereas real low-quality video also degrades face detection.
