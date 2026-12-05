@@ -218,7 +218,9 @@ def main(argv=None):
         (out / "hparams.json").write_text(json.dumps(hp, indent=2))
         curve_f = open(out / "curve.csv", "w", newline="")
         curve = csv.writer(curve_f)
-        curve.writerow(["step", "loss", "loss_ctc", "loss_att", "acc", "lr", "val_wer", "val_wer_early"])
+        # loss_cons (unweighted consistency term) is appended only when it is on, so lambda = 0 runs keep the old format
+        curve.writerow(["step", "loss", "loss_ctc", "loss_att", "acc", "lr", "val_wer", "val_wer_early"]
+                       + (["loss_cons"] if args.consistency_weight > 0 else []))
 
     best = float("inf")
     feats = {}
@@ -279,11 +281,16 @@ def main(argv=None):
             y = batch["targets"].to(device, non_blocking=True)
             lens = batch["input_lengths"].to(device)
             with vc.autocast_ctx(device, amp):
+                if args.consistency_weight > 0:
+                    # Target pass FIRST: no grad, dropout off, BN running stats restored (see vc.encode_target).
+                    # It must run before the supervised forward: cuDNN batch norm keeps running_mean/var for its
+                    # backward, so touching those buffers between forward and backward raises
+                    # "variable needed for gradient computation has been modified by an inplace operation".
+                    h_t, mask = vc.encode_target(model, batch["inputs_clean"].to(device, non_blocking=True), lens)
                 loss, loss_ctc, loss_att, acc = model(x, lens, y)
                 if args.consistency_weight > 0:
-                    h_s = feats["h"]
-                    h_t, mask = vc.encode(model, batch["inputs_clean"].to(device, non_blocking=True), lens)  # no grad
-                    m = mask.transpose(1, 2).to(h_s.dtype)  # B x T x 1, valid frames
+                    h_s = feats["h"]  # encoder output of the supervised (corrupted-view) pass just above
+                    m = mask.transpose(1, 2).float()  # B x T x 1, valid frames (fp32 so m.sum() is an exact count)
                     loss_cons = (((h_s.float() - h_t.float()) ** 2).sum(-1, keepdim=True) * m).sum() / m.sum()  # per frame
                     loss = loss + args.consistency_weight * loss_cons
                     run["cons"] = run.get("cons", 0.0) + loss_cons.item()
@@ -311,7 +318,8 @@ def main(argv=None):
                   f"{np.mean(step_times[-args.log_every:]):.2f}s/step{mem}", flush=True)
             if not timing:
                 curve.writerow([step, f"{run['loss'] / n:.5f}", f"{run['loss_ctc'] / n:.5f}",
-                                f"{run['loss_att'] / n:.5f}", f"{run['acc'] / n:.5f}", f"{lr:.3e}", "", ""])
+                                f"{run['loss_att'] / n:.5f}", f"{run['acc'] / n:.5f}", f"{lr:.3e}", "", ""]
+                               + ([f"{run['cons'] / n:.5f}"] if args.consistency_weight > 0 else []))
                 curve_f.flush()
             run = {k: 0.0 for k in run}
             run["n"] = 0

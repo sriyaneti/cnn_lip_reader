@@ -287,6 +287,33 @@ def encode(model, x, lengths):
 
 
 @torch.no_grad()
+def encode_target(model, x, lengths):
+    """Clean-view target sg[h(x)] for the consistency loss (finetune.py --consistency-weight).
+
+    Same as encode(), but called in the middle of a training step, where the trainable modules are in
+    train mode. Two side effects of a plain encode() there are undone:
+      * dropout (top Conformer blocks) is switched off, so the target is the clean view's encoder output
+        and not a dropout sample of it;
+      * BatchNorm running statistics (front-end ResNet, conv module of the trainable Conformer blocks) are
+        restored afterwards, so the extra clean pass does not change the eval-time BN statistics (otherwise
+        they would be updated twice per micro-batch, once on all-clean data, unlike the lambda = 0 run).
+    BatchNorm still normalises with the batch's own statistics, exactly as in the supervised pass.
+    """
+    dropouts = [m for m in model.modules() if isinstance(m, torch.nn.Dropout) and m.training]
+    bn_bufs = [(b, b.clone()) for m in model.modules()
+               if isinstance(m, torch.nn.modules.batchnorm._BatchNorm) and m.training for b in m.buffers()]
+    for m in dropouts:
+        m.eval()
+    try:
+        return encode(model, x, lengths)
+    finally:
+        for m in dropouts:
+            m.train()
+        for b, saved in bn_bufs:
+            b.copy_(saved)
+
+
+@torch.no_grad()
 def greedy_attention(model, h, mask, max_len=40):
     """Batched greedy decoding with the attention decoder. Returns list of token-id lists."""
     B = h.size(0)
