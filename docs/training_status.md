@@ -1,32 +1,47 @@
 # Training status (Ryan)
 
-Last updated: 2026-12-04, about 18:40.
+Last updated: 2026-12-04, 19:25.
 
-## Run 1 — Clean FT (#5): done
+## What Jacky needs to do now
 
-- Checkpoint: `baseline2_clean.pth` (1.0 GB, weights only). Too large for GitHub; it goes in the shared Drive folder.
-- Best val WER: **4.44%** at step 2500 (300 clips from s3/s4, beam 5, decoder 0.9 / CTC 0.1).
-- Val WER by step 500 / 1000 / 1500 / 2000 / 2500: 5.83 / 5.17 / 4.78 / 4.83 / 4.44.
-- 2,500 steps, 52.9 min, 0.76 s/step, 4.04 GiB peak.
-- Logs: `runs/baseline2_clean/` (`hparams.json`, `curve.csv`, `best.json`).
-- Evaluate with `sh src/eval_all.sh b2 checkpoints/baseline2_clean.pth`.
+1. `git lfs install` (once), then `git pull` and `git lfs pull`. Both finished checkpoints are in `checkpoints/` through Git LFS.
+2. Evaluate run 2: `sh src/eval_all.sh aug checkpoints/aug_corrupt.pth`.
+3. Run 3 (`ours_consistency.pth`) is training and should be pushed around 20:15.
+4. Please confirm the two choices under "Decisions to confirm".
 
-## Run 2 — Aug FT (#6): training
+## Results so far (300 clean val clips from s3/s4, beam 5)
 
-- Same settings as run 1, with `--corrupt-p 0.5 --corrupt-rng`. Expected to finish around 19:15.
-- `--corrupt-rng`: without it, `random_corrupt` uses a fixed seed, so every clip gets the same occlusion box and the same dropped frames. Run 3 will use the same flag.
-- Step-100 check: 34% WER on 50 val clips (run 1 had 31% at the same point).
-- The checkpoint will be named `aug_corrupt.pth`.
+| Step | Run 1 Clean FT | Run 2 Aug FT |
+|---|---|---|
+| 500 | 5.83% | 5.89% |
+| 1000 | 5.17% | 5.44% |
+| 1500 | 4.78% | 4.89% |
+| 2000 | 4.83% | **4.72%** |
+| 2500 | **4.44%** | 4.72% |
 
-## Run 3 — Ours, consistency (#14): after run 2
+- Run 1 (#5): `checkpoints/baseline2_clean.pth`, best 4.44% at step 2500, 52.9 min, 0.76 s/step, 4.04 GiB. Logs in `runs/baseline2_clean/`.
+- Run 2 (#6): `checkpoints/aug_corrupt.pth`, best 4.72% at step 2000, 52.7 min, 0.76 s/step, 4.04 GiB. Flags `--corrupt-p 0.5 --corrupt-rng`. Logs in `runs/aug_corrupt/`.
+- In both models about three quarters of the validation errors are on the letter (word 4), most of the rest on the preposition (word 3).
 
-- Expected to finish around 20:30.
-- Review of the `--consistency-weight` code found two problems in the clean-view pass, fixed locally and not yet pushed:
-  1. BatchNorm running statistics were updated a second time per batch on all-clean data, which would confound Aug FT vs Ours.
-  2. Dropout was on, so the target was a noisy sample.
-  The target pass now runs with dropout off and restores the BatchNorm buffers afterwards.
-- The fix will be smoke-tested on the GPU after run 2 and pushed before run 3 starts.
-- The weight will be chosen from the 20-step timing run (weight × cons at 10–30% of the total loss) and posted here.
+## Run 3 — Ours, consistency (#14): training since about 19:17
+
+- Flags: `--corrupt-p 0.5 --corrupt-rng --consistency-weight 0.15 --max-steps 2500 --val-every 500`.
+- 1.03 s/step (+36% over runs 1 and 2), 4.05 GiB. Step-100 check: 33% WER on 50 clips (runs 1 and 2: 31% and 34%).
+- Weight choice: in the 20-step timing run with weight 1.0, cons was about 65 and the CTC/CE loss about 42, so 0.15 makes the term about 19% of the total at the start.
+- Later in training the share grows: at step 240 cons is about 24 and the CTC/CE loss about 3.6, so the weighted term (3.6) is about half of the total.
+- With corruption off, cons is still about 22 at the start. The likely source is dropout in the student pass (the target pass has dropout off).
+
+## Fixes to the consistency code (commit 1872cdb)
+
+1. The first GPU test crashed with "variable needed for gradient computation has been modified by an inplace operation". On CUDA, BatchNorm keeps its running statistics for the backward pass, so the clean-view pass cannot run between the forward and backward passes. The target is now computed before the supervised forward pass. This does not show up on CPU.
+2. The clean-view pass updated BatchNorm running statistics a second time per batch on all-clean data. The buffers are now restored after the target pass, so Ours and Aug FT get the same statistics updates.
+3. Dropout was on in the clean-view pass. It is now off, so the target is not a noisy sample.
+4. `curve.csv` has a `loss_cons` column (unweighted) when the weight is on.
+
+## Decisions to confirm
+
+- Runs 2 and 3 use `--corrupt-rng`: without it `random_corrupt` uses a fixed seed, so every clip gets the same occlusion box and the same dropped frames.
+- Consistency weight 0.15, chosen by the 10–30% rule on the first steps. Because the supervised loss falls quickly, the term is about half of the loss within a few hundred steps.
 
 ## Settings shared by all three runs
 
@@ -39,5 +54,4 @@ Training data: 2,997 GRID clips (111 per training speaker), cropped with `src/pr
 
 ## Notes
 
-- The laptop GPU sometimes drops to about half speed for a few minutes, so runs take 50–55 minutes.
-- Open question: run 1's val WER was still edging down at the end (4.78 → 4.44). Keep 2,500 steps for all three, or add a longer clean run afterwards as a separate extra?
+- The laptop GPU sometimes drops to about half speed for a few minutes, so runs 1 and 2 took about 53 minutes each.
