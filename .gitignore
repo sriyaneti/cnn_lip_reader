@@ -14,3 +14,4 @@ CLAUDE.md
 third_party/
 .cache/
 checkpoints/
+results/*.csv
