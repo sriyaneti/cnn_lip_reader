@@ -3,7 +3,7 @@
 
 \paragraph{Problem setup.}
 Given a mouth-region video $\mathbf{x} = (x_1,\dots,x_T)$ with $x_t \in \mathbb{R}^{88\times 88}$, we predict the token sequence $\mathbf{y} = (y_1,\dots,y_L)$ of its transcript, using the 5{,}000-unit SentencePiece unigram vocabulary of Auto-AVSR~\cite{ma2023autoavsr}.
-Frames are converted to grayscale, scaled to $[0,1]$ and normalized (mean $0.421$, std $0.165$); training uses random 88$\times$88 crops and test uses center crops, following Auto-AVSR.
+Frames are converted to grayscale, scaled to $[0,1]$ and normalized (mean $0.421$, std $0.165$); training uses random 88$\times$88 crops and Auto-AVSR's adaptive time masking, plus a whole-clip horizontal flip ($p=0.5$) that Auto-AVSR does not use, and test uses center crops.
 Mouth crops are $96\times96$ before this crop (Section~\ref{sec:dataset}).
 
 \paragraph{Model architecture.}
@@ -24,7 +24,8 @@ At test time we decode with beam search using joint CTC/attention scores~\cite{w
 
 \paragraph{Training strategy.}
 GRID is small and has a fixed six-word grammar, so updating all 250.4M parameters risks overfitting and forgetting the general-purpose representations learned on LRS3.
-We therefore use partial fine-tuning: we update the visual front-end and the top \todo{$k$} of the 12 Conformer blocks (plus the CTC head \todo{confirm}), and freeze the lower Conformer blocks and the entire decoder, leaving \todo{N}M trainable parameters.
+We therefore use partial fine-tuning: we update the visual front-end, the 512$\to$768 projection, the top $k=3$ of the 12 Conformer blocks and the encoder's final LayerNorm, and freeze the lower nine Conformer blocks, the CTC head and the entire decoder, leaving 54.2M of the 250.4M parameters trainable.
+Frozen modules run in inference mode (no dropout, fixed batch-normalization statistics).
 Adapting the front-end lets the model adjust to GRID's recording conditions and to corrupted inputs, the top encoder blocks adapt the sequence representation, and the frozen decoder preserves the LRS3-trained language model so the system can still transcribe open-vocabulary speech such as WildVSR.
 We optimize with AdamW~\cite{loshchilov2019adamw} and train in bfloat16 mixed precision to reduce memory use and speed up training.
 Baseline~2, Aug FT and our model use identical settings and differ only in the augmentation and consistency loss below.
@@ -36,17 +37,19 @@ During training of Aug FT and our model, each clip is corrupted with probability
 \emph{occlusion} (a black box covering 15\% or 30\% of the frame area at a random position, fixed over time);
 \emph{frame drop} (each frame is replaced by the previous one with probability 0.2 or 0.4, simulating dropped frames at a constant frame rate); and
 \emph{JPEG compression} (quality 20 or 8, applied per frame).
+During training the occlusion position and the dropped frames are drawn anew for every clip.
 The same corruption functions with fixed random seeds generate the GRID-C and WildVSR-C test sets, so each corrupted test clip is reproducible.
 
 \paragraph{Consistency regularization (our method).}
 Augmentation alone only tells the model that a corrupted clip has a given transcript.
 We additionally ask the encoder to represent a corrupted clip like its clean version.
 For each training clip we form two views with the same random crop, flip and time mask: the (possibly corrupted) input $\tilde{\mathbf{x}}$ and its clean counterpart $\mathbf{x}$.
-Let $h_t(\cdot) \in \mathbb{R}^{768}$ be the Conformer encoder output at frame $t$. We minimize
+Let $h_t(\cdot) \in \mathbb{R}^{768}$ be the encoder output at frame $t$ (after the final LayerNorm, i.e.\ the input to the CTC head and decoder). For a mini-batch of clips $b$ with $T_b$ frames we minimize
 \begin{equation}
-\mathcal{L}_{\text{ours}} = \lambda\,\mathcal{L}_{\text{CTC}}(\tilde{\mathbf{x}}) + (1-\lambda)\,\mathcal{L}_{\text{CE}}(\tilde{\mathbf{x}}) + \beta\,\frac{1}{T}\sum_{t=1}^{T}\big\lVert h_t(\tilde{\mathbf{x}}) - \operatorname{sg}\!\left[h_t(\mathbf{x})\right]\big\rVert_2^2 ,
+\mathcal{L}_{\text{ours}} = \lambda\,\mathcal{L}_{\text{CTC}}(\tilde{\mathbf{x}}) + (1-\lambda)\,\mathcal{L}_{\text{CE}}(\tilde{\mathbf{x}}) + \beta\,\frac{1}{\sum_b T_b}\sum_{b}\sum_{t=1}^{T_b}\big\lVert h_t(\tilde{\mathbf{x}}_b) - \operatorname{sg}\!\left[h_t(\mathbf{x}_b)\right]\big\rVert_2^2 ,
 \end{equation}
-where $\operatorname{sg}$ stops the gradient, so the clean view acts as a fixed target computed with the current weights, and $\beta = $ \todo{value}.
-The term is zero for clips that were not corrupted, and it needs only one extra forward pass through the front-end and encoder without gradients.
+where the CTC and CE terms are computed on the corrupted view only, $\operatorname{sg}$ stops the gradient, so the clean view acts as a fixed target computed with the current weights, and $\beta = $ \todo{value}.
+Clips that were not corrupted also enter the average; their two views have identical input frames, so their term is close to zero and nonzero only through dropout and batch-normalization statistics in the trainable layers.
+The term needs one extra forward pass of the clean view through the front-end and encoder, without gradients.
 We compare three fine-tuned models trained with identical settings: clean fine-tuning ($p=0$), plain augmentation ($p=0.5$, $\beta=0$) and our method ($p=0.5$, $\beta>0$); the last two differ only in the consistency term.
 Corruptions are applied after mouth cropping, to the $96\times96$ crop; at test time every clip is evaluated under all ten corruption--severity combinations.
