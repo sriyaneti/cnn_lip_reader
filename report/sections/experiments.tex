@@ -10,7 +10,7 @@ Baseline~2 separates the effect of the corruptions from the effect of simply ada
 
 \paragraph{Evaluation data.}
 All GRID numbers are on speakers unseen in training (s1, s2, s20, s22): 200 clips, 50 per speaker, sampled once with a fixed seed.
-WildVSR numbers are on \todo{88} clips sampled the same way.
+WildVSR numbers are on 100 clips sampled the same way.
 Every clip is evaluated in 11 conditions: clean, and each of the five corruptions of Table~\ref{tab:corruptions} at both severities.
 Corruptions are applied to the $96\times96$ mouth crop before normalisation, and the random occlusion position and dropped frames are seeded per clip and condition, so all three models see exactly the same corrupted frames.
 

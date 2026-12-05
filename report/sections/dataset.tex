@@ -11,7 +11,7 @@ Because of our compute budget (a single 8\,GB laptop GPU), we evaluate on fixed 
 
 \paragraph{WildVSR.}
 WildVSR~\cite{djilali2024wildvsr} is an English test set of 2,853 YouTube clips with an open vocabulary and varied pose, lighting and resolution.
-We use it only for evaluation, to measure whether fine-tuning on GRID's narrow grammar harms general lip reading; we report results on a fixed subset of \todo{88} clips.
+We use it only for evaluation, to measure whether fine-tuning on GRID's narrow grammar harms general lip reading; we report results on a fixed subset of 100 clips.
 
 \paragraph{Preprocessing.}
 For GRID we follow the Auto-AVSR pipeline~\cite{ma2023autoavsr}: faces are detected and aligned with MediaPipe facial landmarks, and a $96\times96$ grayscale mouth crop is extracted per frame and normalised.

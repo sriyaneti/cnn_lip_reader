@@ -48,7 +48,11 @@ def work(job):
         video = read_rgb(path)
         if video is None:
             return cid, text, None, "unreadable"
-        crops = _proc(video, _det(video))
+        if video.shape[1:3] == (96, 96):
+            # WildVSR ships pre-cropped 96x96 mouth ROIs: only convert to gray, do not re-detect
+            crops = np.stack([cv2.cvtColor(f, cv2.COLOR_RGB2GRAY) for f in video])
+        else:
+            crops = _proc(video, _det(video))
         if crops is None:
             return cid, text, None, "no face"
         crops = np.asarray(crops, dtype=np.uint8)
