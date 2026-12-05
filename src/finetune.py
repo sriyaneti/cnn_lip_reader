@@ -12,8 +12,10 @@ path,n_frames,transcript columns (src/preprocess_grid.py) also works.
 Typical runs (from the project root):
   # Baseline 2: clean fine-tune (~45 min on the RTX 5060 incl. validation)
   .venv/Scripts/python src/finetune.py --no-corrupt --max-steps 2500 --val-every 500       --save-ckpt checkpoints/baseline2_clean.pth --out runs/baseline2_clean
-  # ours: corruption-augmented fine-tune, p = 0.5 (same budget)
-  .venv/Scripts/python src/finetune.py --corrupt-p 0.5 --max-steps 2500 --val-every 500       --save-ckpt checkpoints/ours_corrupt.pth --out runs/ours_corrupt
+  # plain augmentation: corruption-augmented fine-tune, p = 0.5 (same budget)
+  .venv/Scripts/python src/finetune.py --corrupt-p 0.5 --max-steps 2500 --val-every 500       --save-ckpt checkpoints/aug_corrupt.pth --out runs/aug_corrupt
+  # ours + consistency: same, plus the clean/corrupted consistency loss
+  .venv/Scripts/python src/finetune.py --corrupt-p 0.5 --consistency-weight 1.0 --max-steps 2500 --val-every 500       --save-ckpt checkpoints/ours_consistency.pth --out runs/ours_consistency
   # timing: 100 optimizer steps, prints s/step and peak GPU memory, no validation / no checkpoint
   .venv/Scripts/python src/finetune.py --ckpt checkpoints/vsr_trlrs3_base.pth --time-steps 100
   # CPU / Apple-silicon fallback
@@ -71,6 +73,11 @@ def parse_args(argv=None):
     g.add_argument("--corrupt-rng", action="store_true",
                    help="pass a fresh RNG to occlusion/framedrop (corrupt.random_corrupt alone uses their fixed "
                         "default seed, so the occlusion box / drop pattern is identical for every clip)")
+
+    g.add_argument("--consistency-weight", type=float, default=0.0,
+                   help="lambda of the clean/corrupted consistency loss (0 = off, plain augmentation). Each clip's "
+                        "encoder output is pulled toward the encoder output of its own clean view (no gradient "
+                        "through the clean view): loss = 0.1*CTC + 0.9*CE + lambda * mean_t ||h_corrupt_t - sg[h_clean_t]||^2")
 
     g = ap.add_argument_group("model")
     g.add_argument("--n-blocks", type=int, default=3, help="top Conformer blocks to train (of 12)")
@@ -130,7 +137,8 @@ def make_loaders(args, text, device):
     if args.val_max_clips and len(val_rows) > args.val_max_clips:
         val_rows = sorted(random.Random(args.seed).sample(val_rows, args.val_max_clips))
     train_ds = vc.CropDataset(train_rows, text, train=True, corrupt_p=args.corrupt_p,
-                              hflip_p=args.hflip_p, time_mask=not args.no_time_mask, corrupt_rng=args.corrupt_rng)
+                              hflip_p=args.hflip_p, time_mask=not args.no_time_mask, corrupt_rng=args.corrupt_rng,
+                              paired=args.consistency_weight > 0)
     pin = device == "cuda"
     kw = dict(num_workers=args.num_workers, pin_memory=pin, collate_fn=vc.collate,
               persistent_workers=args.num_workers > 0)
@@ -213,6 +221,9 @@ def main(argv=None):
         curve.writerow(["step", "loss", "loss_ctc", "loss_att", "acc", "lr", "val_wer", "val_wer_early"])
 
     best = float("inf")
+    feats = {}
+    if args.consistency_weight > 0:  # capture the encoder output of the supervised forward pass
+        model.encoder.register_forward_hook(lambda m, i, o: feats.__setitem__("h", o[0]))
 
     def run_early_val(step):
         if val_dl is None:
@@ -269,6 +280,13 @@ def main(argv=None):
             lens = batch["input_lengths"].to(device)
             with vc.autocast_ctx(device, amp):
                 loss, loss_ctc, loss_att, acc = model(x, lens, y)
+                if args.consistency_weight > 0:
+                    h_s = feats["h"]
+                    h_t, mask = vc.encode(model, batch["inputs_clean"].to(device, non_blocking=True), lens)  # no grad
+                    m = mask.transpose(1, 2).to(h_s.dtype)  # B x T x 1, valid frames
+                    loss_cons = (((h_s.float() - h_t.float()) ** 2).sum(-1, keepdim=True) * m).sum() / m.sum()  # per frame
+                    loss = loss + args.consistency_weight * loss_cons
+                    run["cons"] = run.get("cons", 0.0) + loss_cons.item()
             (loss / args.accum_steps).backward()
             run["loss"] += loss.item()
             run["loss_ctc"] += loss_ctc.item()
@@ -289,7 +307,7 @@ def main(argv=None):
             lr = opt.param_groups[0]["lr"]
             mem = f"  mem {torch.cuda.max_memory_allocated() / 2**30:.2f}G" if device == "cuda" else ""
             print(f"step {step}/{total}  loss {run['loss'] / n:.3f} (ctc {run['loss_ctc'] / n:.3f}, "
-                  f"att {run['loss_att'] / n:.3f})  acc {run['acc'] / n:.3f}  lr {lr:.2e}  "
+                  f"att {run['loss_att'] / n:.3f}, cons {run.get('cons', 0.0) / n:.4f})  acc {run['acc'] / n:.3f}  lr {lr:.2e}  "
                   f"{np.mean(step_times[-args.log_every:]):.2f}s/step{mem}", flush=True)
             if not timing:
                 curve.writerow([step, f"{run['loss'] / n:.5f}", f"{run['loss_ctc'] / n:.5f}",

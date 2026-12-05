@@ -182,8 +182,9 @@ class CropDataset(torch.utils.data.Dataset):
     """
 
     def __init__(self, rows, text, train, corrupt_p=0.0, fixed_corruption=None, hflip_p=0.5, time_mask=True,
-                 corrupt_rng=False):
+                 corrupt_rng=False, paired=False):
         self.rows = rows
+        self.paired = paired  # also return the clean view with the same crop / flip / time mask (consistency loss)
         self.targets = [text.tokenize(t) for _, _, t in rows]  # tokenize once; spm stays in the main process
         self.transform = VideoTransform(train, hflip_p=hflip_p, time_mask=time_mask)
         self.corrupt_p = corrupt_p
@@ -202,6 +203,7 @@ class CropDataset(torch.utils.data.Dataset):
 
     def __getitem__(self, i):
         frames = to_gray_u8(self.load(i))
+        clean = frames
         if self.fixed_corruption is not None:
             from corrupt import apply
             frames = apply(frames, *self.fixed_corruption)
@@ -217,8 +219,14 @@ class CropDataset(torch.utils.data.Dataset):
             else:
                 from corrupt import random_corrupt
                 frames = random_corrupt(frames, p=self.corrupt_p)  # fresh np RNG per call (OS entropy)
-        return {"input": self.transform(frames), "target": self.targets[i], "text": self.rows[i][2],
-                "path": self.rows[i][0]}
+        item = {"target": self.targets[i], "text": self.rows[i][2], "path": self.rows[i][0]}
+        if self.paired:  # replay the same python-RNG draws so both views share crop, flip and time mask
+            state, tstate = random.getstate(), torch.get_rng_state()
+            item["input_clean"] = self.transform(clean)
+            random.setstate(state)
+            torch.set_rng_state(tstate)
+        item["input"] = self.transform(frames)
+        return item
 
 
 def collate(batch):
@@ -230,8 +238,14 @@ def collate(batch):
     y = torch.full((len(batch), max(tl)), -1, dtype=torch.long)
     for k, b in enumerate(batch):
         y[k, :tl[k]] = b["target"]
-    return {"inputs": x, "input_lengths": torch.tensor(lengths), "targets": y,
-            "texts": [b["text"] for b in batch], "paths": [b["path"] for b in batch]}
+    out = {"inputs": x, "input_lengths": torch.tensor(lengths), "targets": y,
+           "texts": [b["text"] for b in batch], "paths": [b["path"] for b in batch]}
+    if "input_clean" in batch[0]:
+        xc = torch.zeros_like(x)
+        for k, b in enumerate(batch):
+            xc[k, :lengths[k]] = b["input_clean"]
+        out["inputs_clean"] = xc
+    return out
 
 
 # ----------------------------------------------------------------------------- model

@@ -1,8 +1,9 @@
 #!/bin/sh
 # Evaluate one checkpoint on GRID test and WildVSR (clean + 10 corruptions each), then rebuild report assets.
-# Usage: sh src/eval_all.sh <tag> <checkpoint>      tag = b1 | b2 | ours
+# Usage: sh src/eval_all.sh <tag> <checkpoint>      tag = b1 | b2 | aug | ours
 #   sh src/eval_all.sh b2   checkpoints/baseline2_clean.pth
-#   sh src/eval_all.sh ours checkpoints/ours_corrupt.pth
+#   sh src/eval_all.sh aug  checkpoints/aug_corrupt.pth
+#   sh src/eval_all.sh ours checkpoints/ours_consistency.pth
 set -e
 cd "$(dirname "$0")/.." && . ./env.sh
 TAG=$1; CKPT=$2

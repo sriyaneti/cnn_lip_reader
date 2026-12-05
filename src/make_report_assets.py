@@ -27,7 +27,7 @@ from corrupt import SEVERITIES  # noqa: E402
 REPO = Path(__file__).resolve().parent.parent
 
 # (key, column header) -- order is the column order
-MODELS = [("b1", "Pretrained"), ("b2", "Clean FT"), ("ours", "Ours")]
+MODELS = [("b1", "Pretrained"), ("b2", "Clean FT"), ("aug", "Aug FT"), ("ours", "Ours (consistency)")]
 # (dataset label, file stem suffix)
 DATASETS = [("GRID", "grid_test"), ("WildVSR", "wildvsr")]
 CORRUPTIONS = ["blur", "lowres", "occlusion", "framedrop", "jpeg"]
@@ -117,7 +117,7 @@ def make_figure(data, stem):
         "ytick.labelsize": 7, "legend.fontsize": 7, "pdf.fonttype": 42, "ps.fonttype": 42,
         "font.family": "serif", "axes.spines.top": False, "axes.spines.right": False,
     })
-    colors = {"b1": "#9aa0a6", "b2": "#5b8fd6", "ours": "#d9622b"}
+    colors = {"b1": "#9aa0a6", "b2": "#5b8fd6", "aug": "#e0a43a", "ours": "#d9622b"}
     # NeurIPS text width is 5.5 in (single-column layout)
     fig, axes = plt.subplots(len(dsets), 1, figsize=(5.5, 1.9 * len(dsets) + 0.35), squeeze=False)
     x = np.arange(len(conds))
