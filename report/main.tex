@@ -56,7 +56,7 @@ However, these models are trained and benchmarked largely on LRS3, which consist
 Visual corruptions such as occlusion and blur also degrade recognition~\cite{hong2023watch}.
 This research measures how the pretrained Auto-AVSR model degrades under five such corruptions: Gaussian blur, low resolution, occlusion, frame dropping, and JPEG compression.
 Our results show that fine-tuning on the GRID corpus with corrupted training clips lowers the average word error rate under corruption from \bTwoGridAvg\% to \augGridAvg\% on unseen speakers, while an additional consistency loss gives no further improvement and every fine-tuned model performs worse on in-the-wild WildVSR video.
-This shows that corruption augmentation makes a lip-reading model more robust on the kind of video it was fine-tuned on, but that this robustness does not carry over to unconstrained speech.
+This shows that corruption augmentation makes a lip-reading model more robust on the kind of video it was fine-tuned on, but not on unconstrained speech.
 \end{abstract}
 
 \input{sections/introduction}
