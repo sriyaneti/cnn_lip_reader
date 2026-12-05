@@ -3,3 +3,9 @@ instructions/
 .DS_Store
 data/*
 !data/README.md
+.venv/
+
+# Claude local files
+CLAUDE.local.md
+CLAUDE.md
+.claude/
