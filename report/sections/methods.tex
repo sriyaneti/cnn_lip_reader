@@ -4,7 +4,7 @@
 \paragraph{Problem setup.}
 Given a mouth-region video $\mathbf{x} = (x_1,\dots,x_T)$ with $x_t \in \mathbb{R}^{88\times 88}$, we predict the token sequence $\mathbf{y} = (y_1,\dots,y_L)$ of its transcript, using the 5{,}000-unit SentencePiece unigram vocabulary of Auto-AVSR~\cite{ma2023autoavsr}.
 Frames are converted to grayscale, scaled to $[0,1]$ and normalized (mean $0.421$, std $0.165$); training uses random 88$\times$88 crops and test uses center crops, following Auto-AVSR.
-\todo{Confirm the mouth-cropping pipeline used for GRID and WildVSR (landmark detector, crop size before the 88$\times$88 crop).}
+Mouth crops are $96\times96$ before this crop (Section~\ref{sec:dataset}).
 
 \paragraph{Model architecture.}
 We use the Auto-AVSR visual-only model~\cite{ma2023autoavsr}, which follows the hybrid CTC/attention design~\cite{watanabe2017hybrid}.
@@ -20,7 +20,7 @@ We keep the joint objective of the pretrained model,
 \end{equation}
 where $\mathcal{L}_{\text{CTC}} = -\log \sum_{\pi \in \mathcal{B}^{-1}(\mathbf{y})} \prod_t p(\pi_t \mid \mathbf{x})$ marginalizes over all frame-level alignments $\pi$ that collapse to $\mathbf{y}$ (removing repeats and blanks), and $\mathcal{L}_{\text{CE}} = -\sum_{l} \log p(y_l \mid y_{<l}, \mathbf{x})$ is the teacher-forced decoder cross-entropy with label smoothing $0.1$.
 CTC encourages monotonic alignments and speeds convergence, while the attention decoder models dependencies between output tokens.
-At test time we decode with beam search using joint CTC/attention scores~\cite{watanabe2017hybrid}. \todo{Beam size, CTC weight at decoding, and whether a language model is used.}
+At test time we decode with beam search using joint CTC/attention scores~\cite{watanabe2017hybrid}. Decoding settings are given in Section~\ref{sec:setup}.
 
 \paragraph{Training strategy.}
 GRID is small and has a fixed six-word grammar, so updating all 250.4M parameters risks overfitting and forgetting the general-purpose representations learned on LRS3.
@@ -37,4 +37,4 @@ During training of our model, each clip is corrupted with probability $p=0.5$; i
 \emph{frame drop} (each frame is replaced by the previous one with probability 0.2 or 0.4, simulating dropped frames at a constant frame rate); and
 \emph{JPEG compression} (quality 20 or 8, applied per frame).
 The same corruption functions with fixed random seeds generate the GRID-C and WildVSR-C test sets, so each corrupted test clip is reproducible.
-\todo{State whether corruptions are applied before or after mouth cropping, and how GRID-C/WildVSR-C sample type and severity (all combinations vs.\ one per clip).}
+Corruptions are applied after mouth cropping, to the $96\times96$ crop; at test time every clip is evaluated under all ten corruption--severity combinations.
