@@ -15,3 +15,5 @@ third_party/
 .cache/
 checkpoints/
 results/*.csv
+results/*.md
+results/*.png
