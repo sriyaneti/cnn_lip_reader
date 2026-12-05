@@ -17,7 +17,6 @@ We used this only for evaluation to measure whether fine-tuning on GRID's narrow
 For GRID, we used an Auto-AVSR pipeline~\cite{ma2023autoavsr} where faces are detected and then aligned.
 After, we produce a $96\times96$ grayscale crop of the mouth that is extracted per frame and normalized.
 WildVSR is used as pre-cropped $96\times96$ mouth videos at 25\,fps, which we only convert to grayscale.
-GRID transcripts are derived using the filenames of the clips.
 During training, we apply random $88\times88$ crops, horizontal flips, and time masking.
 However, for testing, we use a center $88\times88$ crop.
 

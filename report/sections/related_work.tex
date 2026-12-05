@@ -3,7 +3,7 @@
 
 \paragraph{Lip reading.}
 LipNet~\cite{assael2016lipnet} is the first end-to-end sentence-level lip reading model.
-It was trained using a CTC loss~\cite{graves2006ctc} on the GRID dataset~\cite{cooke2006grid}.
+It was trained using a connectionist temporal classification (CTC) loss~\cite{graves2006ctc} on the GRID dataset~\cite{cooke2006grid}.
 Chung et al.~\cite{chung2017lip} moved VSR to broadcast sentences.
 Current state-of-the-art models pair up a ResNet-18~\cite{he2016deep} on the front end with a Conformer~\cite{gulati2020conformer} encoder and a Transformer~\cite{vaswani2017attention} decoder trained with a hybrid CTC/attention loss~\cite{ma2022visual}.
 Auto-AVSR~\cite{ma2023autoavsr} builds upon this recipe with automatically transcribed data and releases the LRS3~\cite{afouras2018lrs3} visual-only checkpoint we start from; self-supervised pre-training such as AV-HuBERT~\cite{shi2022avhubert} is an alternative.
