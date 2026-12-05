@@ -6,7 +6,8 @@ Usage (after `source env.sh`):
 Reads <results-dir>/<model>_<dataset>_summary.csv (columns: condition,wer; wer as a fraction)
 for every model/dataset pair below; missing files become "--" in the table and are skipped in
 the figure. Writes:
-    <report-dir>/sections/results_table.tex
+    <report-dir>/sections/results_table.tex, results_table_full.tex
+    <report-dir>/sections/numbers.tex   (LaTeX macros for every number quoted in the prose)
     <report-dir>/sections/results.tex   (only if absent, or with --force-section)
     <report-dir>/figures/wer_by_corruption.{pdf,png}
 """
@@ -165,6 +166,152 @@ def make_figure(data, stem):
     plt.close(fig)
 
 
+# ---------------------------------------------------------------------------------------------
+# Prose numbers: sections/numbers.tex defines one LaTeX macro per number the text quotes, so the
+# prose fills in (and agrees with the tables) whenever a summary CSV lands. Naming scheme:
+#   \<model><Dataset><Quantity>, model in {bOne, bTwo, aug, ours}, Dataset in {Grid, Wild}.
+# All WERs use pct1 (half-up, 1 decimal) and all differences are taken between the *rounded*
+# values, so every number in the text can be re-derived from the tables. Missing -> \todo{n/a}.
+# ---------------------------------------------------------------------------------------------
+MODEL_MACRO = {"b1": "bOne", "b2": "bTwo", "aug": "aug", "ours": "ours"}
+DATASET_MACRO = {"GRID": "Grid", "WildVSR": "Wild"}
+# reference models for comparisons: suffix -> model key
+REFS = {"Pre": "b1", "Cft": "b2", "Aug": "aug"}
+CORR_MACRO = {"blur": "Blur", "lowres": "Lowres", "occlusion": "Occl", "framedrop": "Framedrop", "jpeg": "Jpeg"}
+LEVEL_MACRO = ["Mild", "Severe"]
+NA = r"\todo{n/a}"
+
+
+def _cond_text(cond):
+    """Prose name of a condition key, e.g. 'occlusion1' -> 'occlusion (30\\%)'."""
+    name, lvl = cond[:-1], int(cond[-1])
+    s = SEVERITIES[name][lvl]
+    return {
+        "blur": rf"blur ($k{{=}}{s}$)",
+        "lowres": rf"low resolution ($\times${s})",
+        "occlusion": rf"occlusion ({round(s * 100)}\%)",
+        "framedrop": rf"frame drop ({round(s * 100)}\%)",
+        "jpeg": rf"JPEG ($q{{=}}{s}$)",
+    }[name]
+
+
+CORR_TYPE_TEXT = {"blur": "blur", "lowres": "low resolution", "occlusion": "occlusion",
+                  "framedrop": "frame drop", "jpeg": "JPEG compression"}
+
+
+def _f(x):
+    return f"{x:.1f}"
+
+
+def _signed(x):
+    """Signed points for direction-neutral prose: +1.2 / $-$1.2 / 0.0."""
+    x = round(x, 1)
+    return "0.0" if x == 0 else (f"+{x:.1f}" if x > 0 else f"$-${-x:.1f}")
+
+
+def _rel(new, ref):
+    """|relative change| in percent of ref, half-up to 1 decimal."""
+    from decimal import ROUND_HALF_UP, Decimal
+    if ref == 0:
+        return None
+    r = abs(Decimal(str(new)) - Decimal(str(ref))) / Decimal(str(ref)) * 100
+    return float(r.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
+
+
+def _dir(new, ref):
+    return "lower" if new < ref else ("higher" if new > ref else "equal")
+
+
+def number_macros(data):
+    """[(macro name, value tex, comment)] for every number the prose may need."""
+    corr_conds = [f"{n}{lvl}" for n in CORRUPTIONS for lvl in range(len(SEVERITIES[n]))]
+    out = []
+
+    def add(name, val, note=""):
+        assert name.isalpha(), name
+        out.append((name, NA if val is None else val, note))
+
+    for ds, _ in DATASETS:
+        D = DATASET_MACRO[ds]
+        # best model per metric (direction-neutral: "the lowest ... is X's")
+        for metric, cond in (("Clean", "clean"), ("Avg", "corrupt_avg")):
+            have = [(pct1(data[ds][k][cond]), h) for k, h in MODELS if cond in data[ds].get(k, {})]
+            best = min(have) if have else None
+            add(f"{D}Best{metric}Model", best and best[1].replace("Ours (consistency)", "Ours"),
+                f"{ds}: model with lowest {cond} WER among evaluated")
+            add(f"{D}Best{metric}", best and _f(best[0]))
+        for key, _ in MODELS:
+            M = MODEL_MACRO[key] + D
+            r = data[ds].get(key)
+            p = {c: pct1(v) for c, v in r.items()} if r else {}
+            g = p.get
+            add(f"{M}Clean", g("clean") is not None and _f(g("clean")) or None, f"{key} {ds} clean WER %")
+            add(f"{M}Avg", g("corrupt_avg") is not None and _f(g("corrupt_avg")) or None, "corruption-average WER %")
+            # cost of corruption: avg - clean (points) and relative to clean
+            ok = r and "clean" in p and "corrupt_avg" in p
+            add(f"{M}Gap", ok and _signed(p["corrupt_avg"] - p["clean"]) or None, "avg minus clean, signed points")
+            add(f"{M}GapRel", ok and _f(_rel(p["corrupt_avg"], p["clean"])) or None, "|avg-clean|/clean, %")
+            # each corruption: both severities, their mean, and mild->severe growth
+            for n in CORRUPTIONS:
+                C = CORR_MACRO[n]
+                for lvl, L in enumerate(LEVEL_MACRO):
+                    v = g(f"{n}{lvl}")
+                    add(f"{M}{C}{L}", v is not None and _f(v) or None, f"{n} level {lvl} ({SEVERITIES[n][lvl]})")
+                both = r and all(f"{n}{lvl}" in r for lvl in range(2))
+                add(f"{M}{C}Mean", both and _f(pct1((r[f"{n}0"] + r[f"{n}1"]) / 2)) or None, "mean of 2 levels")
+                add(f"{M}{C}Growth", both and _signed(p[f"{n}1"] - p[f"{n}0"]) or None, "severe minus mild, points")
+            # hardest / easiest single condition and corruption type
+            present = [c for c in corr_conds if c in r] if r else []
+            hard = max(present, key=lambda c: r[c]) if present else None
+            easy = min(present, key=lambda c: r[c]) if present else None
+            add(f"{M}Hardest", hard and _cond_text(hard), "worst single corrupted condition")
+            add(f"{M}HardestWer", hard and _f(p[hard]))
+            add(f"{M}Easiest", easy and _cond_text(easy), "mildest single corrupted condition")
+            add(f"{M}EasiestWer", easy and _f(p[easy]))
+            types = [n for n in CORRUPTIONS if r and all(f"{n}{l}" in r for l in range(2))]
+            ht = max(types, key=lambda n: r[f"{n}0"] + r[f"{n}1"]) if types else None
+            add(f"{M}HardestType", ht and CORR_TYPE_TEXT[ht], "corruption type with highest 2-level mean")
+            add(f"{M}HardestTypeMean", ht and _f(pct1((r[f"{ht}0"] + r[f"{ht}1"]) / 2)))
+            # comparisons against reference models
+            for R, rk in REFS.items():
+                if rk == key:
+                    continue
+                rr = data[ds].get(rk)
+                q = {c: pct1(v) for c, v in rr.items()} if rr else {}
+                for metric, cond in (("Clean", "clean"), ("Avg", "corrupt_avg")):
+                    ok = cond in p and cond in q
+                    a, b = (p[cond], q[cond]) if ok else (None, None)
+                    add(f"{M}{metric}Diff{R}", ok and _signed(a - b) or None, f"{key} minus {rk}, signed points")
+                    add(f"{M}{metric}Delta{R}", ok and _f(abs(a - b)) or None, f"|{key} - {rk}| points")
+                    add(f"{M}{metric}Rel{R}", ok and _rel(a, b) is not None and _f(_rel(a, b)) or None,
+                        f"|{key} - {rk}| / {rk}, %")
+                    add(f"{M}{metric}Dir{R}", ok and _dir(a, b) or None, f"'lower'/'higher' than {rk}")
+                # per-condition: where key gains most / least relative to the reference
+                both = [c for c in corr_conds if c in p and c in q]
+                if both:
+                    most = max(both, key=lambda c: q[c] - p[c])
+                    least = min(both, key=lambda c: q[c] - p[c])
+                else:
+                    most = least = None
+                add(f"{M}MostGain{R}", most and _cond_text(most), f"condition where {rk} - {key} is largest")
+                add(f"{M}MostGainVal{R}", most and _signed(q[most] - p[most]), f"{rk} - {key} there, points")
+                add(f"{M}LeastGain{R}", least and _cond_text(least), f"condition where {rk} - {key} is smallest")
+                add(f"{M}LeastGainVal{R}", least and _signed(q[least] - p[least]), f"{rk} - {key} there, points")
+    return out
+
+
+def make_numbers(data, path):
+    lines = [r"% Auto-generated by src/make_report_assets.py -- do not edit by hand.",
+             r"% WER macros in percent (pct1 rounding, same as the tables); differences are between rounded",
+             r"% values. Diff = signed points (model minus reference), Delta = |Diff|, Rel = |Diff|/reference",
+             r"% in %, Dir = lower/higher. Pre = Pretrained (b1), Cft = Clean FT (b2), Aug = Aug FT.",
+             r"% Missing results print \todo{n/a}."]
+    for name, val, note in number_macros(data):
+        lines.append(rf"\providecommand{{\{name}}}{{}}\renewcommand{{\{name}}}{{{val}}}" + (f"  % {note}" if note else ""))
+    path.write_text("\n".join(lines) + "\n")
+    print("wrote", path, f"({len(lines) - 5} macros)")
+
+
 RESULTS_TEX = r"""% Skeleton generated by src/make_report_assets.py. Fill in the [TODO]s; re-running the script
 % keeps this file unless --force-section is given (the table and figure are always regenerated).
 \subsection{Results}
@@ -215,6 +362,7 @@ def main():
                note="Only the severe level of three corruptions is shown; Table~\\ref{tab:results_full} has all conditions. ")
     make_table(data, rep / "sections" / "results_table_full.tex", label="tab:results_full", place="h")
     make_figure(data, str(rep / "figures" / "wer_by_corruption"))
+    make_numbers(data, rep / "sections" / "numbers.tex")
     sec = rep / "sections" / "results.tex"
     if sec.exists() and not a.force_section:
         print("kept existing", sec, "(use --force-section to overwrite)")

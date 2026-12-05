@@ -13,4 +13,4 @@ Our key idea is to expose the model during fine-tuning to synthetic corruptions 
 On top of this augmentation we add a consistency loss that pulls the encoder representation of each corrupted clip toward the representation of its own clean version.
 We compare against three baselines: the pretrained model applied zero-shot (Baseline~1), the same model fine-tuned on clean GRID (Baseline~2), and fine-tuning with corruption augmentation but no consistency loss.
 We evaluate WER on held-out GRID speakers, a corrupted version of that test set (GRID-C), WildVSR, and a corrupted WildVSR (WildVSR-C), which lets us ask both whether augmentation improves robustness and whether fine-tuning on the small-vocabulary GRID corpus harms generalization to unconstrained speech.
-\todo{One or two sentences summarizing main results once available.}
+Clean fine-tuning takes clean GRID WER from \bOneGridClean\% to \bTwoGridClean\%; corruption-average GRID WER is \bTwoGridAvg\% for Clean FT, \augGridAvg\% for Aug FT and \oursGridAvg\% for Ours, and on WildVSR it is \oursWildAvg\% for Ours against \bOneWildAvg\% for the pretrained model.

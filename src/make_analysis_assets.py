@@ -8,7 +8,15 @@ Reads per-clip CSVs from evaluate.py, <results-dir>/<model>_{grid_test,wildvsr}.
 them; missing models are skipped. Writes:
     <report-dir>/sections/slot_table.tex      GRID per-word-position accuracy (\\label{tab:slots})
     <report-dir>/sections/examples_table.tex  qualitative examples (\\label{tab:examples})
-and prints the top GRID substitution pairs per model (clean vs. corrupted) to stdout.
+    <report-dir>/sections/confusion_table.tex top GRID substitutions of the fine-tuned models,
+                                              all slots and letter slot (\\label{tab:confusions})
+    <report-dir>/sections/confusion_macros.tex numbers for the text (see make_confusion_macros)
+and prints the per-slot accuracy, 6-word-hypothesis statistics and top GRID substitution pairs per
+model (clean vs. corruption-pooled) to stdout.
+
+Substitutions are attributed to GRID slots the same way analyze.slot_accuracy scores them: a
+6-word hypothesis is compared position by position; otherwise the jiwer word alignment is used
+(insertions carry no slot). Re-run whenever new CSVs appear; every output is rebuilt from scratch.
 
 Example clips are chosen from the Pretrained (b1) clean results so they stay fixed as more
 models are added: per dataset, the clip with median clean WER and the clip with the lowest clean
@@ -20,7 +28,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from analyze import SLOTS, slot_accuracy, substitutions  # noqa: E402
+import jiwer  # noqa: E402
+from collections import Counter  # noqa: E402
+from analyze import SLOTS, slot_accuracy  # noqa: E402
 from make_report_assets import CORRUPTIONS, DATASETS, MODELS, REPO, _label, conditions  # noqa: E402
 
 CORRUPT_CONDS = [c for c, _, _ in conditions() if c not in ("clean", "corrupt_avg")]
@@ -53,8 +63,11 @@ def load(results_dir):
             p = Path(results_dir) / f"{key}_{suffix}.csv"
             if p.exists():
                 with open(p, newline="") as f:
-                    data[ds][key] = list(csv.DictReader(f))
-                print("read", p)
+                    rows = list(csv.DictReader(f))
+                # tolerate a file that is still being written: drop a truncated last row
+                full = [r for r in rows if all(r.get(c) is not None for c in ("condition", "id", "ref", "hyp", "clip_wer"))]
+                data[ds][key] = full
+                print("read", p, f"({len(full)} rows{', %d truncated dropped' % (len(rows) - len(full)) if len(rows) != len(full) else ''})")
             else:
                 print("missing", p, "-> skipped")
     return data
@@ -168,17 +181,202 @@ def make_examples_table(data, path):
     print("wrote", path, f"({n_ex} clips)")
 
 
-# ---------------------------------------------------------------- substitutions
-def print_substitutions(grid, top):
-    for k, h in MODELS:
-        if k not in grid:
+# ---------------------------------------------------------------- substitutions / confusions
+FINETUNED = ["b2", "aug", "ours"]
+LETTER = SLOTS.index("letter")
+CONF_SETS = [("clean", "Clean"), ("corrupt", "Corrupted")]
+MACRO_NAME = {"b1": "Pre", "b2": "Clean", "aug": "Aug", "ours": "Ours"}
+CONF_TOP = 5  # pairs per cell of the appendix table
+
+
+def slot_ops(ref, hyp):
+    """[(slot index or None, op, ref_word, hyp_word)] for one clip.
+
+    6-word reference and hypothesis: position-aligned (as analyze.slot_accuracy). Otherwise the
+    jiwer alignment; ref words keep their index, insertions get slot None.
+    """
+    r, h = ref.split(), hyp.split()
+    if len(r) == 6 and len(h) == 6:
+        return [(i, "equal" if r[i] == h[i] else "substitute", r[i], h[i]) for i in range(6)]
+    if not r:
+        return [(None, "insert", None, w) for w in h]
+    if not h:
+        return [(i, "delete", w, None) for i, w in enumerate(r)]
+    out = []
+    for ch in jiwer.process_words(ref, hyp).alignments[0]:
+        if ch.type == "insert":
+            out += [(None, "insert", None, h[j]) for j in range(ch.hyp_start_idx, ch.hyp_end_idx)]
             continue
-        rows = grid[k]
-        for title, sub in [("clean", [r for r in rows if r["condition"] == "clean"]),
-                           ("corrupted (all 10)", [r for r in rows if r["condition"] in CORRUPT_CONDS])]:
-            print(f"\n== {short_name(h)} ({k}): top {top} GRID substitutions, {title}, n={len(sub)} clips ==")
-            for (rw, hw), n in substitutions(sub, top):
-                print(f"{n:6d}  {rw} -> {hw}")
+        for k, ri in enumerate(range(ch.ref_start_idx, ch.ref_end_idx)):
+            hw = h[ch.hyp_start_idx + k] if ch.type != "delete" else None
+            out.append((ri, ch.type, r[ri], hw))
+    return out
+
+
+def confusion_stats(rows):
+    """Counts over a set of GRID rows (6-word references only)."""
+    st = {"clips": 0, "six": 0, "subs": Counter(), "ref": Counter(), "ops": Counter(),
+          "slot_ops": Counter(), "six_hit": Counter()}
+    for row in rows:
+        if len(row["ref"].split()) != 6:
+            continue
+        st["clips"] += 1
+        six = len(row["hyp"].split()) == 6
+        st["six"] += six
+        for slot, op, rw, hw in slot_ops(row["ref"], row["hyp"]):
+            st["ops"][op] += 1
+            if slot is None:
+                continue
+            st["ref"][(slot, rw)] += 1
+            st["slot_ops"][(slot, op)] += 1
+            if six and op == "equal":
+                st["six_hit"][slot] += 1
+            if op == "substitute":
+                st["subs"][(slot, rw, hw)] += 1
+    return st
+
+
+def conf_sets(rows):
+    return {"clean": confusion_stats([r for r in rows if r["condition"] == "clean"]),
+            "corrupt": confusion_stats([r for r in rows if r["condition"] in CORRUPT_CONDS])}
+
+
+def top_pairs(st, top, slot=None):
+    """[(ref, hyp, n, n_ref)] most frequent substitutions (all slots pooled, or one slot)."""
+    c = Counter()
+    for (s, rw, hw), n in st["subs"].items():
+        if slot is None or s == slot:
+            c[(rw, hw)] += n
+    ref_n = Counter()
+    for (s, rw), n in st["ref"].items():
+        if slot is None or s == slot:
+            ref_n[rw] += n
+    items = sorted(c.items(), key=lambda kv: (-kv[1], kv[0]))[:top]
+    return [(rw, hw, n, ref_n[rw]) for (rw, hw), n in items]
+
+
+def n_subs(st, slot=None):
+    return sum(n for (s, _, _), n in st["subs"].items() if slot is None or s == slot)
+
+
+def print_confusions(stats, top):
+    for k, h in MODELS:
+        if k not in stats:
+            continue
+        for cs, title in CONF_SETS:
+            st = stats[k][cs]
+            if not st["clips"]:
+                continue
+            six = st["six"] / st["clips"]
+            print(f"\n== {short_name(h)} ({k}), GRID {title.lower()}: {st['clips']} clips, "
+                  f"{six * 100:.1f}% of hypotheses have 6 words; ops {dict(st['ops'])} ==")
+            if st["six"]:
+                print("  slot accuracy on 6-word hypotheses (%): " + ", ".join(
+                    f"{s} {st['six_hit'][i] / st['six'] * 100:.1f}" for i, s in enumerate(SLOTS)))
+            tot = n_subs(st)
+            print("  substitutions per slot: " + ", ".join(
+                f"{s} {n_subs(st, i)}" for i, s in enumerate(SLOTS)) + f" (total {tot})")
+            for label, slot in [("all slots", None), ("letter slot", LETTER)]:
+                print(f"  top {top} substitutions, {label}:")
+                for rw, hw, n, nr in top_pairs(st, top, slot):
+                    print(f"    {n:6d}  {rw} -> {hw}   ({n / nr * 100:.1f}% of {nr} {rw})")
+
+
+def fmt_pairs(pairs):
+    if not pairs:
+        return "--"
+    return ", ".join(rf"{tex_escape(rw)}$\to${tex_escape(hw)}\,({n})" for rw, hw, n, _ in pairs)
+
+
+def make_confusion_table(stats, path):
+    models = [(k, short_name(h)) for k, h in MODELS if k in FINETUNED and k in stats]
+    lines = [
+        r"% Auto-generated by src/make_analysis_assets.py -- do not edit by hand.",
+        r"\begin{table}[t]",
+        r"  \centering",
+        rf"  \caption{{Most frequent word substitutions (reference$\to$hypothesis, count) of the "
+        rf"fine-tuned models on the GRID test set, over all six word positions and for the letter "
+        rf"position alone, on clean video and pooled over the ten corrupted conditions. A 6-word "
+        rf"hypothesis is compared position by position; otherwise words are aligned by edit distance. "
+        rf"The last column gives the share of all substitutions that fall on the letter position.}}",
+        r"  \label{tab:confusions}",
+        r"  \footnotesize",
+        r"  \setlength{\tabcolsep}{4pt}",
+        r"  \begin{tabular}{@{}llp{0.68\linewidth}r@{}}",
+        r"    \toprule",
+        r"    Model & Video & Top substitutions: all positions / letter position & Letter \\",
+    ]
+    for k, name in models:
+        lines.append(r"    \midrule")
+        for i, (cs, title) in enumerate(CONF_SETS):
+            st = stats[k][cs]
+            if not st["clips"]:
+                lines.append(f"    {name if i == 0 else ''} & {title} & -- & -- \\tabularnewline")
+                continue
+            tot = n_subs(st)
+            share = f"{n_subs(st, LETTER) / tot * 100:.0f}\\%" if tot else "--"
+            lines.append(f"    {name if i == 0 else ''} & {title} & \\raggedright All: {fmt_pairs(top_pairs(st, CONF_TOP))} & {share} \\tabularnewline")
+            lines.append(f"     & & \\raggedright Letter: {fmt_pairs(top_pairs(st, CONF_TOP, LETTER))} & \\tabularnewline")
+    if not models:
+        lines += [r"    \midrule", r"    \multicolumn{4}{l}{--} \\"]
+    lines += [r"    \bottomrule", r"  \end{tabular}", r"\end{table}", ""]
+    path.write_text("\n".join(lines))
+    print("wrote", path, f"({len(models)} models)")
+
+
+def make_confusion_macros(stats, path):
+    r"""Numbers for the Word-confusions paragraph. Usage in text (model in {b1,b2,aug,ours},
+    set in {clean,corrupt}; every lookup prints ?? if the model/value is absent):
+        \confsub{b2}{clean}{letter}{P}{B}   count of P->B substitutions in the letter slot
+        \confref{b2}{clean}{letter}{P}      number of reference P in the letter slot
+        \confsubs{b2}{clean}{letter}        all substitutions in the letter slot ({all} pools slots)
+        \confacc{b2}{clean}{letter}         slot accuracy (%) as in tab:slots
+        \confsix{b2}{clean}                 % of hypotheses with exactly six words
+        \confclips{b2}{clean}               number of clips
+    Pair counts are written for every pair that occurs at least twice; others print 0 if the
+    model is present.
+    """
+    L = [r"% Auto-generated by src/make_analysis_assets.py -- do not edit by hand.",
+         r"% Numbers for the Word-confusions paragraph; see make_confusion_macros() for usage.",
+         r"\providecommand{\conflookup}[2]{\ifcsname #1\endcsname\csname #1\endcsname\else #2\fi}",
+         r"\providecommand{\confsub}[5]{\conflookup{conf:sub:#1:#2:#3:#4:#5}{\conflookup{conf:#1:#2:zero}{??}}}",
+         r"\providecommand{\confref}[4]{\conflookup{conf:ref:#1:#2:#3:#4}{\conflookup{conf:#1:#2:zero}{??}}}",
+         r"\providecommand{\confsubs}[3]{\conflookup{conf:subs:#1:#2:#3}{??}}",
+         r"\providecommand{\confacc}[3]{\conflookup{conf:acc:#1:#2:#3}{??}}",
+         r"\providecommand{\confsix}[2]{\conflookup{conf:six:#1:#2}{??}}",
+         r"\providecommand{\confclips}[2]{\conflookup{conf:clips:#1:#2}{??}}"]
+
+    def d(name, val):
+        L.append(rf"\expandafter\def\csname {name}\endcsname{{{val}}}")
+
+    for k, _ in MODELS:
+        if k not in stats:
+            continue
+        for cs, _ in CONF_SETS:
+            st = stats[k][cs]
+            if not st["clips"]:
+                continue
+            d(f"conf:{k}:{cs}:zero", "0")
+            d(f"conf:clips:{k}:{cs}", st["clips"])
+            d(f"conf:six:{k}:{cs}", f"{st['six'] / st['clips'] * 100:.1f}")
+            d(f"conf:subs:{k}:{cs}:all", n_subs(st))
+            for i, s in enumerate(SLOTS):
+                d(f"conf:subs:{k}:{cs}:{s}", n_subs(st, i))
+                nref = sum(n for (sl, _), n in st["ref"].items() if sl == i)
+                d(f"conf:acc:{k}:{cs}:{s}", f"{st['slot_ops'][(i, 'equal')] / nref * 100:.1f}" if nref else "--")
+            for (sl, rw), n in sorted(st["ref"].items()):
+                d(f"conf:ref:{k}:{cs}:{SLOTS[sl]}:{rw}", n)
+            pooled = Counter()
+            for (sl, rw, hw), n in st["subs"].items():
+                pooled[(rw, hw)] += n
+                if n >= 2:
+                    d(f"conf:sub:{k}:{cs}:{SLOTS[sl]}:{rw}:{hw}", n)
+            for (rw, hw), n in sorted(pooled.items()):
+                if n >= 2:
+                    d(f"conf:sub:{k}:{cs}:all:{rw}:{hw}", n)
+    L.append("")
+    path.write_text("\n".join(L))
+    print("wrote", path)
 
 
 def main():
@@ -201,7 +399,10 @@ def main():
             if v is not None:
                 print(f"{short_name(h):<12}{cond:<13}" + "".join(f"{x * 100:>12.1f}" for x in v))
     make_examples_table(data, sec / "examples_table.tex")
-    print_substitutions(grid, a.top)
+    stats = {k: conf_sets(rows) for k, rows in grid.items()}
+    make_confusion_table(stats, sec / "confusion_table.tex")
+    make_confusion_macros(stats, sec / "confusion_macros.tex")
+    print_confusions(stats, a.top)
 
 
 if __name__ == "__main__":
