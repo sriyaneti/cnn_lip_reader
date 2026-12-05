@@ -17,6 +17,3 @@ checkpoints/
 results/*.csv
 results/*.md
 results/*.png
-
-# Report lives in Overleaf, never in git
-report/

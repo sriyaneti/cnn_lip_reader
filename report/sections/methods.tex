@@ -1,0 +1,40 @@
+\section{Methods}
+\label{sec:methods}
+
+\paragraph{Problem setup.}
+Given a mouth-region video $\mathbf{x} = (x_1,\dots,x_T)$ with $x_t \in \mathbb{R}^{88\times 88}$, we predict the token sequence $\mathbf{y} = (y_1,\dots,y_L)$ of its transcript, using the 5{,}000-unit SentencePiece unigram vocabulary of Auto-AVSR~\cite{ma2023autoavsr}.
+Frames are converted to grayscale, scaled to $[0,1]$ and normalized (mean $0.421$, std $0.165$); training uses random 88$\times$88 crops and test uses center crops, following Auto-AVSR.
+Mouth crops are $96\times96$ before this crop (Section~\ref{sec:dataset}).
+
+\paragraph{Model architecture.}
+We use the Auto-AVSR visual-only model~\cite{ma2023autoavsr}, which follows the hybrid CTC/attention design~\cite{watanabe2017hybrid}.
+(i)~A visual front-end, a 3D convolutional stem followed by a 2D ResNet-18~\cite{he2016deep} applied per frame, maps each frame to a 512-dimensional feature, which a linear layer projects to $d=768$.
+(ii)~A Conformer encoder~\cite{gulati2020conformer} of 12 blocks (768-dim, 12 attention heads, 3072-unit feed-forward layers, convolution kernel 31) models temporal context; each block combines multi-head self-attention with a depthwise convolution module, capturing both global and local lip dynamics.
+(iii)~A 6-block Transformer decoder~\cite{vaswani2017attention} (same width) autoregressively predicts tokens while attending to the encoder output, and (iv)~a linear CTC head on the encoder output provides a frame-level alignment-free objective.
+The model has 250.4M parameters: 11.2M in the front-end, 0.4M in the projection, 170.5M in the Conformer encoder, 64.5M in the decoder and 3.9M in the CTC head.
+
+\paragraph{Loss.}
+We keep the joint objective of the pretrained model,
+\begin{equation}
+\mathcal{L} = \lambda\,\mathcal{L}_{\text{CTC}} + (1-\lambda)\,\mathcal{L}_{\text{CE}}, \qquad \lambda = 0.1,
+\end{equation}
+where $\mathcal{L}_{\text{CTC}} = -\log \sum_{\pi \in \mathcal{B}^{-1}(\mathbf{y})} \prod_t p(\pi_t \mid \mathbf{x})$ marginalizes over all frame-level alignments $\pi$ that collapse to $\mathbf{y}$ (removing repeats and blanks), and $\mathcal{L}_{\text{CE}} = -\sum_{l} \log p(y_l \mid y_{<l}, \mathbf{x})$ is the teacher-forced decoder cross-entropy with label smoothing $0.1$.
+CTC encourages monotonic alignments and speeds convergence, while the attention decoder models dependencies between output tokens.
+At test time we decode with beam search using joint CTC/attention scores~\cite{watanabe2017hybrid}. Decoding settings are given in Section~\ref{sec:setup}.
+
+\paragraph{Training strategy.}
+GRID is small and has a fixed six-word grammar, so updating all 250.4M parameters risks overfitting and forgetting the general-purpose representations learned on LRS3.
+We therefore use partial fine-tuning: we update the visual front-end and the top \todo{$k$} of the 12 Conformer blocks (plus the CTC head \todo{confirm}), and freeze the lower Conformer blocks and the entire decoder, leaving \todo{N}M trainable parameters.
+Adapting the front-end lets the model adjust to GRID's recording conditions and to corrupted inputs, the top encoder blocks adapt the sequence representation, and the frozen decoder preserves the LRS3-trained language model so the system can still transcribe open-vocabulary speech such as WildVSR.
+We optimize with AdamW~\cite{loshchilov2019adamw} and train in bfloat16 mixed precision to reduce memory use and speed up training.
+Baseline~2 and our model use identical settings and differ only in the augmentation below.
+
+\paragraph{Corruption augmentation.}
+During training of our model, each clip is corrupted with probability $p=0.5$; if corrupted, one corruption type and one of two severities are sampled uniformly, and the corruption is applied to the whole clip:
+\emph{Gaussian blur} (kernel size 3 or 7);
+\emph{low resolution} (downsample by 4$\times$ or 8$\times$ with area interpolation, then upsample bilinearly);
+\emph{occlusion} (a black box covering 15\% or 30\% of the frame area at a random position, fixed over time);
+\emph{frame drop} (each frame is replaced by the previous one with probability 0.2 or 0.4, simulating dropped frames at a constant frame rate); and
+\emph{JPEG compression} (quality 20 or 8, applied per frame).
+The same corruption functions with fixed random seeds generate the GRID-C and WildVSR-C test sets, so each corrupted test clip is reproducible.
+Corruptions are applied after mouth cropping, to the $96\times96$ crop; at test time every clip is evaluated under all ten corruption--severity combinations.
