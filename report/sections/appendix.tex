@@ -3,7 +3,7 @@
 \label{sec:hyperparams}
 All three fine-tuning runs share the settings in Table~\ref{tab:hparams}; they differ only in the corruption probability $p$ and the consistency weight $\beta$.
 AdamW betas and weight decay follow the Auto-AVSR recipe~\cite{ma2023autoavsr}; the peak learning rate is ten times lower than its $10^{-3}$ because we start from a converged model.
-\todo{State which values (if any) were searched, e.g.\ $k$ or the learning rate, and over what range; otherwise say they were fixed a priori.}
+No hyperparameter search was run: all values were fixed in advance, and the validation set was used only to select the checkpoint.
 Training uses 2,997 GRID clips (111 from each of the 27 training speakers).
 Every 500 steps we decode 300 clips of the validation speakers (s3, s4) with the test-time beam search and keep the checkpoint with the lowest clean WER (Table~\ref{tab:runs}).
 
