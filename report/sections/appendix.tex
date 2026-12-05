@@ -1,5 +1,8 @@
 \appendix
-\section{Hyperparameters}
+\section{Appendix}
+\label{sec:appendix}
+
+\subsection{Hyperparameters}
 \label{sec:hyperparams}
 All three fine-tuning runs share the settings in Table~\ref{tab:hparams}; they differ only in the corruption probability $p$ and the consistency weight $\beta$.
 AdamW betas and weight decay follow the Auto-AVSR recipe~\cite{ma2023autoavsr}; the peak learning rate is ten times lower than its $10^{-3}$ because we start from a converged model.
@@ -43,8 +46,8 @@ Every 500 steps we decode 300 clips of the validation speakers (s3, s4) with the
   \end{tabular}
 \end{table}
 
-\section{Full results}
-\label{sec:appendix}
+\subsection{Full results}
+\label{sec:fullresults}
 \input{sections/extended_table}
 \input{sections/results_table_full}
 \input{sections/significance_table}
