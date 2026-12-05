@@ -25,7 +25,6 @@ Every word position is near or below chance except the digit (17.5\% vs.\ 10\%; 
 On the unseen test speakers, clean WER is \bTwoGridClean\%, \augGridClean\% and \oursGridClean\% for Clean FT, Aug FT and Ours, and corruption-average WER is \bTwoGridAvg\%, \augGridAvg\% and \oursGridAvg\%.
 Augmentation changes the corruption average by \augGridAvgDiffCft{} points relative to Clean FT (95\% CI $[-5.9,-4.5]$, paired bootstrap, Table~\ref{tab:significance}), mostly through 30\% occlusion (\bTwoGridOcclSevere\% $\to$ \augGridOcclSevere\%), at no cost on clean video.
 The consistency loss does not add to this: Ours differs from Aug FT by \oursGridAvgDiffAug{} points on the corruption average (95\% CI $[-0.4,0.7]$) and is better only under 30\% occlusion (\augGridOcclSevere\% $\to$ \oursGridOcclSevere\%, CI $[-3.7,-0.3]$).
-Its weight was not tuned, and the term grows from about 20\% to half of the training loss.
 
 \paragraph{Generalization to WildVSR.}
 GRID fine-tuning costs open-vocabulary accuracy even though the decoder is frozen: relative to Pretrained, clean WildVSR WER changes by \bTwoWildCleanDiffPre{}, \augWildCleanDiffPre{} and \oursWildCleanDiffPre{} points and the corruption average by \bTwoWildAvgDiffPre{}, \augWildAvgDiffPre{} and \oursWildAvgDiffPre{} points for Clean FT, Aug FT and Ours.

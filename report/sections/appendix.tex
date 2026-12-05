@@ -5,6 +5,7 @@
 \subsection{Hyperparameters}
 \label{sec:hyperparams}
 All three fine-tuning runs share the settings in Table~\ref{tab:hparams}; they differ only in the corruption probability $p$ and the consistency weight $\beta$.
+The consistency weight was not tuned; with $\beta=0.15$ the consistency term grows from about 20\% of the training loss at the start to about half of it by the end of training.
 AdamW betas and weight decay follow the Auto-AVSR recipe~\cite{ma2023autoavsr}; the peak learning rate is ten times lower than its $10^{-3}$ because we start from a converged model.
 No hyperparameter search was run: all values were fixed in advance, and the validation set was used only to select the checkpoint.
 Training uses 2,997 GRID clips (111 from each of the 27 training speakers).
