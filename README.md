@@ -1,4 +1,8 @@
 # cnn_lip_reader
+## Data and checkpoints
+GRID, WildVSR and the fine-tuned checkpoints are in Google Drive: https://drive.google.com/drive/folders/1aLOBgWQLwZZvdoNuCamr7eMC3wuNnrFw?usp=sharing
+See `data/README.md` for the folder layout. Put checkpoints in `checkpoints/`.
+
 ## Setup
 ```
 python3.11 -m venv .venv && source env.sh && pip install -r requirements.txt
