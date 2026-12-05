@@ -80,6 +80,12 @@ Augmentation: random 88×88 crop, horizontal flip p=0.5, time masking.
 Validation: 300 clips (150 each from s3 and s4) every 500 steps; best checkpoint kept.
 Training data: 2,997 GRID clips (111 per training speaker), cropped with `src/preprocess.py`.
 
+## Environments on Ryan's machine
+
+- Training and evaluation: `.venv`, Python 3.13.5, torch 2.11.0+cu128 (RTX 5060 Laptop GPU, 8 GB).
+- Cropping: `.venv-prep`, Python 3.10.21 with the pinned packages from `requirements.txt` (mediapipe 0.10.21, numpy 1.26.4, opencv-python 4.11). mediapipe 0.10.21 has no Python 3.13 build, so `src/preprocess.py` cannot run in `.venv`.
+- Crop commands: `python src/preprocess.py --split train --n 111 --workers 12` (2,997 clips) and `--split val --n 150 --workers 12` (300 clips).
+
 ## Notes
 
 - The laptop GPU sometimes drops to about half speed for a few minutes, so runs 1 and 2 took about 53 minutes each.
