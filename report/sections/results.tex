@@ -24,10 +24,10 @@ Every word position is near or below chance except the digit (17.5\% vs.\ 10\%; 
 
 \paragraph{Fine-tuned models on GRID.}
 On the unseen test speakers, clean WER is \bTwoGridClean\%, \augGridClean\% and \oursGridClean\% for Clean FT, Aug FT and Ours (Clean FT: 4.44\% on the validation speakers), and corruption-average WER is \bTwoGridAvg\%, \augGridAvg\% and \oursGridAvg\%.
-Augmentation changes the corruption average by \augGridAvgDiffCft{} points relative to Clean FT, and the consistency loss by a further \oursGridAvgDiffAug{} points (\oursGridAvgRelAug\% relative).
+Augmentation changes the corruption average by \augGridAvgDiffCft{} points relative to Clean FT (95\% CI $[-5.9,-4.5]$, paired bootstrap, Table~\ref{tab:significance}), mostly through 30\% occlusion (\bTwoGridOcclSevere\% $\to$ \augGridOcclSevere\%), at no cost on clean video, and the consistency loss by a further \oursGridAvgDiffAug{} points (\oursGridAvgRelAug\% relative).
 The hardest condition for Ours is \oursGridHardest{}, at \oursGridHardestWer\%.
 
 \paragraph{Generalization to WildVSR.}
 GRID fine-tuning costs open-vocabulary accuracy even though the decoder is frozen: relative to Pretrained, clean WildVSR WER changes by \bTwoWildCleanDiffPre{}, \augWildCleanDiffPre{} and \oursWildCleanDiffPre{} points and the corruption average by \bTwoWildAvgDiffPre{}, \augWildAvgDiffPre{} and \oursWildAvgDiffPre{} points for Clean FT, Aug FT and Ours.
 % CHECK-DIRECTION: written for Clean FT (+20.4 clean, +13.6 avg); revisit when Aug FT / Ours land.
-Clean FT's WildVSR outputs drift to GRID words (``bin \dots\ g zero''; Table~\ref{tab:examples}).
+Aug FT and Clean FT do not differ significantly there, and Clean FT's outputs drift to GRID words (``bin \dots\ g zero''; Table~\ref{tab:examples}).
