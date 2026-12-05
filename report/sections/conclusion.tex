@@ -4,6 +4,7 @@ We measured how a strong pretrained lip-reading model degrades under five visual
 Clean / corruption-average WER on unseen GRID speakers is \bOneGridClean/\bOneGridAvg\% for Pretrained, \bTwoGridClean/\bTwoGridAvg\% for Clean FT, \augGridClean/\augGridAvg\% for Aug FT and \oursGridClean/\oursGridAvg\% for Ours.
 Our training greatly improved the model's ability to perform on corrupted and unclear data.
 Corruption augmentation gives a gain at no cost on clean GRID video.
+The consistency loss adds no further gain on average, and every fine-tuned model is worse than Pretrained on WildVSR, so the robustness does not transfer beyond GRID.
 
 \paragraph{Limitations and future work.}
 One 8\,GB laptop GPU limited us to partial fine-tuning, a single run per model and evaluation on subsets.
