@@ -1,13 +1,41 @@
 # Training status (Ryan)
 
-Last updated: 2026-12-04, 19:25.
+Last updated: 2026-12-04, 21:35. All training is finished.
 
 ## What Jacky needs to do now
 
-1. `git lfs install` (once), then `git pull` and `git lfs pull`. Both finished checkpoints are in `checkpoints/` through Git LFS.
-2. Evaluate run 2: `sh src/eval_all.sh aug checkpoints/aug_corrupt.pth`.
-3. Run 3 (`ours_consistency.pth`) is training and should be pushed around 20:15.
-4. Please confirm the two choices under "Decisions to confirm".
+Use the extended checkpoints for all final evaluations in the paper:
+
+1. `git pull`, then `git lfs pull`.
+2. Evaluate these three (same commands as before, new files):
+   - `sh src/eval_all.sh b2 checkpoints/baseline2_clean_plus250.pth`
+   - `sh src/eval_all.sh aug checkpoints/aug_corrupt_plus250.pth`
+   - `sh src/eval_all.sh ours checkpoints/ours_consistency_plus250.pth`
+3. Update the report: results table and figure, training length, per-run validation WER.
+
+Direct links if LFS gives trouble: `https://github.com/sriyaneti/cnn_lip_reader/raw/main/checkpoints/<file>.pth`.
+
+## Extended checkpoints (+250 steps)
+
+Each model was continued from its saved best checkpoint with a fresh AdamW optimizer: peak lr 2e-5, 50 warmup steps, cosine decay to 1%, same data flags as its original run. The continuation ran 500 steps with validation at +250 and +500; the saved file is the better of the two, which was +250 for all three.
+
+| Model | File | Total steps | Original val WER | +250 | +500 |
+|---|---|---|---|---|---|
+| Clean FT | `baseline2_clean_plus250.pth` | 2,500 + 250 = 2,750 | 4.44% | 4.67% | 5.00% |
+| Aug FT | `aug_corrupt_plus250.pth` | 2,000 + 250 = 2,250 | 4.72% | 4.67% | 4.67% |
+| Ours | `ours_consistency_plus250.pth` | 2,500 + 250 = 2,750 | 4.67% | 4.61% | 4.83% |
+
+Things to know before using them:
+
+- **Aug FT is 2,250 steps, not 2,750.** Its saved original checkpoint was from step 2000 (step 2500 tied but did not beat it), and the step-2500 weights were not kept.
+- **Clean FT is worse on validation after the extension** (4.67% against 4.44%). The differences for the other two are one word out of 1,800.
+- Validation WER is on 300 clean clips from s3/s4, beam 5, as before.
+- Logs: `runs/<name>_plus500/` (`hparams.json`, `curve.csv`, `best.json`).
+- The original 2,500-step checkpoints are still in `checkpoints/` under their old names.
+
+## Training-set WER (original checkpoints)
+
+300 clean training clips (speakers s10–s12), `src/evaluate.py`, beam 5: Clean FT 0.00%, Aug FT 0.17%, Ours 0.33%. Summaries in `results/trainwer_*_summary.csv`.
 
 ## Results so far (300 clean val clips from s3/s4, beam 5)
 
