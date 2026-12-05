@@ -51,7 +51,7 @@ Fine-Tuning a Pretrained VSR Model with Corruption Augmentation}
 
 \begin{abstract}
 Current lip-reading models have reached impressive performance, with visual-only word error rates on the LRS3 benchmark as low as roughly 17--20\%.
-Ma et al.'s Auto-AVSR model~\cite{ma2023autoavsr} has been especially successful due to their use of pretrained speech-recognition models to automatically transcribe large unlabelled video datasets (\href{https://arxiv.org/abs/1804.03619}{AVSpeech} and \href{https://arxiv.org/abs/1806.05622}{VoxCeleb2}), greatly enlarging the training set.
+Ma et al.'s Auto-AVSR model~\cite{ma2023autoavsr} has been especially successful due to their use of pretrained speech-recognition models to automatically transcribe large unlabelled video datasets~\cite{ephrat2018looking,chung2018voxceleb2}, greatly enlarging the training set.
 However, these models are trained and benchmarked largely on LRS3, which consists of professionally filmed TED talks~\cite{afouras2018lrs3}, and their accuracy drops substantially on less controlled, in-the-wild video~\cite{djilali2024wildvsr}.
 Visual corruptions such as occlusion and blur also degrade recognition~\cite{hong2023watch}.
 This research measures how the pretrained Auto-AVSR model degrades under five such corruptions: Gaussian blur, low resolution, occlusion, frame dropping, and JPEG compression.
