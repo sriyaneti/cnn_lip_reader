@@ -53,6 +53,6 @@ For a mini-batch of clips $b$ with $T_b$ frames we minimize
 The CTC and CE terms are computed on the corrupted view only.
 The operator $\operatorname{sg}$ (stop-gradient) makes the clean view a fixed target: it is computed with the current weights but is not itself updated (dropout off, batch-norm running statistics restored).
 We set $\beta=0.15$.
-When a clip is left uncorrupted, the two views differ only through dropout and batch-norm statistics, so the penalty is close to zero.
+When a clip is left uncorrupted, the two views differ only through dropout and batch-norm statistics, so the penalty is smaller.
 The method requires one extra forward pass of the clean view through the front-end and encoder, without gradients.
 Setting $\beta=0$ recovers plain augmentation (Aug FT), so the two methods differ only in this term.
