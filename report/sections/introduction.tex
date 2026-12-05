@@ -8,7 +8,7 @@ It is blurred, low-resolution, compressed, partly covered by a hand or microphon
 
 We study how well a strong pretrained VSR model holds up under these corruptions, and whether fine-tuning can make it more robust.
 The input is a video of the cropped mouth region ($88\times88$ grayscale frames at 25\,fps).
-A ResNet-18 front-end and Conformer encoder~\cite{gulati2020conformer} with a Transformer decoder~\cite{vaswani2017attention} output the sentence as subword tokens.
+A ResNet-18~\cite{he2016deep} front-end and Conformer encoder~\cite{gulati2020conformer} with a Transformer decoder~\cite{vaswani2017attention} output the sentence as subword tokens.
 We start from the Auto-AVSR visual-only model pretrained on LRS3~\cite{ma2023autoavsr} and fine-tune it on GRID~\cite{cooke2006grid}.
 During fine-tuning, half of the clips are corrupted with one of five synthetic corruptions (Gaussian blur, low resolution, occlusion, frame drop, JPEG compression), following corruption benchmarks for image classification~\cite{hendrycks2019benchmarking}.
 We also add a consistency loss that pulls the encoder's representation of a corrupted clip toward that of the same clip uncorrupted.
