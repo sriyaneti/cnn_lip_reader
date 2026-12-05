@@ -24,7 +24,8 @@ def split_of(path) -> str:
 
 
 def list_clips(root="data/GRID", split=None):
-    clips = sorted(Path(root).glob("s*/*.mpg"))
+    # Skip macOS "._*" resource-fork files that sit next to the real clips.
+    clips = sorted(p for p in Path(root).glob("s*/*.mpg") if not p.name.startswith("._"))
     return [p for p in clips if split is None or split_of(p) == split]
 
 
