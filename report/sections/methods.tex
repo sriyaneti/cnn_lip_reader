@@ -27,10 +27,10 @@ GRID is small and has a fixed six-word grammar, so updating all 250.4M parameter
 We therefore use partial fine-tuning: we update the visual front-end and the top \todo{$k$} of the 12 Conformer blocks (plus the CTC head \todo{confirm}), and freeze the lower Conformer blocks and the entire decoder, leaving \todo{N}M trainable parameters.
 Adapting the front-end lets the model adjust to GRID's recording conditions and to corrupted inputs, the top encoder blocks adapt the sequence representation, and the frozen decoder preserves the LRS3-trained language model so the system can still transcribe open-vocabulary speech such as WildVSR.
 We optimize with AdamW~\cite{loshchilov2019adamw} and train in bfloat16 mixed precision to reduce memory use and speed up training.
-Baseline~2 and our model use identical settings and differ only in the augmentation below.
+Baseline~2, Aug FT and our model use identical settings and differ only in the augmentation and consistency loss below.
 
 \paragraph{Corruption augmentation.}
-During training of our model, each clip is corrupted with probability $p=0.5$; if corrupted, one corruption type and one of two severities are sampled uniformly, and the corruption is applied to the whole clip:
+During training of Aug FT and our model, each clip is corrupted with probability $p=0.5$; if corrupted, one corruption type and one of two severities are sampled uniformly, and the corruption is applied to the whole clip:
 \emph{Gaussian blur} (kernel size 3 or 7);
 \emph{low resolution} (downsample by 4$\times$ or 8$\times$ with area interpolation, then upsample bilinearly);
 \emph{occlusion} (a black box covering 15\% or 30\% of the frame area at a random position, fixed over time);
@@ -38,11 +38,11 @@ During training of our model, each clip is corrupted with probability $p=0.5$; i
 \emph{JPEG compression} (quality 20 or 8, applied per frame).
 The same corruption functions with fixed random seeds generate the GRID-C and WildVSR-C test sets, so each corrupted test clip is reproducible.
 
-\paragraph{Consistency regularisation (our method).}
+\paragraph{Consistency regularization (our method).}
 Augmentation alone only tells the model that a corrupted clip has a given transcript.
 We additionally ask the encoder to represent a corrupted clip like its clean version.
 For each training clip we form two views with the same random crop, flip and time mask: the (possibly corrupted) input $\tilde{\mathbf{x}}$ and its clean counterpart $\mathbf{x}$.
-Let $h_t(\cdot) \in \mathbb{R}^{768}$ be the Conformer encoder output at frame $t$. We minimise
+Let $h_t(\cdot) \in \mathbb{R}^{768}$ be the Conformer encoder output at frame $t$. We minimize
 \begin{equation}
 \mathcal{L}_{\text{ours}} = \lambda\,\mathcal{L}_{\text{CTC}}(\tilde{\mathbf{x}}) + (1-\lambda)\,\mathcal{L}_{\text{CE}}(\tilde{\mathbf{x}}) + \beta\,\frac{1}{T}\sum_{t=1}^{T}\big\lVert h_t(\tilde{\mathbf{x}}) - \operatorname{sg}\!\left[h_t(\mathbf{x})\right]\big\rVert_2^2 ,
 \end{equation}

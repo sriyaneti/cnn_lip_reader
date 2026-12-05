@@ -27,6 +27,13 @@ from corrupt import SEVERITIES  # noqa: E402
 REPO = Path(__file__).resolve().parent.parent
 
 # (key, column header) -- order is the column order
+
+def pct1(v):
+    """Fraction -> percent with one decimal, rounding halves up (0.8025 -> 80.3, not 80.2)."""
+    from decimal import ROUND_HALF_UP, Decimal
+    return float((Decimal(str(v)) * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
+
+
 MODELS = [("b1", "Pretrained"), ("b2", "Clean FT"), ("aug", "Aug FT"), ("ours", "Ours (consistency)")]
 # (dataset label, file stem suffix)
 DATASETS = [("GRID", "grid_test"), ("WildVSR", "wildvsr")]
@@ -93,16 +100,16 @@ def make_table(data, path):
             if c == "corrupt_avg":
                 lines.append(r"    \cmidrule(l){1-" + str(len(MODELS) + 1) + "}")
             vals = [data[ds].get(k, {}).get(c) for k, _ in MODELS]
-            present = [round(v * 100, 1) for v in vals if v is not None]
+            present = [pct1(v) for v in vals if v is not None]
             best = min(present) if present else None
             cells = []
             for v in vals:
                 if v is None:
                     cells.append("--")
                 else:
-                    s = f"{v * 100:.1f}"
+                    s = f"{pct1(v):.1f}"
                     # bold on the rounded value so visible ties are all bold; only if >1 model to compare
-                    cells.append(rf"\textbf{{{s}}}" if len(present) > 1 and round(v * 100, 1) == best else s)
+                    cells.append(rf"\textbf{{{s}}}" if len(present) > 1 and pct1(v) == best else s)
             lines.append(f"    {tex} & " + " & ".join(cells) + r" \\")
     lines += [r"    \bottomrule", r"  \end{tabular}", r"\end{table}", ""]
     path.write_text("\n".join(lines))

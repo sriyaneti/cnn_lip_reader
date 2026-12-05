@@ -9,7 +9,7 @@
   \centering
   \includegraphics[width=\linewidth]{figures/wer_by_corruption.pdf}
   \caption{WER per test condition on GRID (top) and WildVSR (bottom) for the pretrained model,
-  clean fine-tuning, corruption augmentation and our consistency-regularised fine-tuning. Dotted lines separate the clean
+  clean fine-tuning, corruption augmentation and our consistency-regularized fine-tuning. Dotted lines separate the clean
   condition and the corruption average from the individual corruptions.}
   \label{fig:wer_by_corruption}
 \end{figure}
@@ -21,19 +21,19 @@ Zero-shot, the pretrained model reaches 68.1\% WER on clean WildVSR.
 Its WER rises to 80.3\% averaged over the ten corrupted conditions, but the corruptions are far from equal: mild blur leaves WER unchanged (67.3\%), low resolution costs 3 points at $\times$4 and 17 at $\times$8 (85.6\%), and occluding 30\% of the mouth crop pushes WER above 100\% (106.2\%), where the model inserts more wrong words than the reference contains.
 On GRID the same model fails even on clean video (105.3\% WER; 109.6\% corruption average).
 Its hypotheses are fluent open-vocabulary English rather than GRID commands, and its substitutions are visually similar words (\emph{bin}$\to$\emph{but}, \emph{place}$\to$\emph{please}, \emph{white}$\to$\emph{why}).
-Per word position it recovers the adverb (27.0\%), preposition (18.5\%) and digit (17.5\%) more often than the command, colour or letter (2.5--3.5\%), and severe occlusion drops every position to 6.5\% or below.
+Per word position it recovers the adverb (27.0\%), preposition (18.5\%) and digit (17.5\%) more often than the command, color or letter (2.5--3.5\%), and severe occlusion drops every position to 6.5\% or below.
 The model therefore extracts some visual information from GRID but cannot map it onto GRID's vocabulary without adaptation, so degradation of the pretrained model is best read on WildVSR.
 
 \paragraph{Clean performance.}
-\textbf{[TODO: clean GRID WER of Pretrained / Clean FT / Ours, e.g. ``Fine-tuning on GRID reduces clean WER from X\% to Y\%, and our method matches it (Z\%)''.]}
+\textbf{[TODO: clean GRID WER of Pretrained / Clean FT / Aug FT / Ours, e.g. ``Fine-tuning on GRID reduces clean WER from X\% to Y\%, and our method matches it (Z\%)''.]}
 
 \paragraph{Robustness to corruptions.}
-\textbf{[TODO: corruption-average WER on GRID for the three models and the relative reduction of Ours over Clean FT.]}
+\textbf{[TODO: corruption-average WER on GRID for the four models and the relative reduction of Ours over Clean FT and Aug FT.]}
 \textbf{[TODO: which corruptions hurt most (e.g. low-res $\times$8, occlusion) and where our method helps most / least.]}
 \textbf{[TODO: how WER grows from the mild to the severe level of each corruption.]}
 
-\paragraph{Generalisation to WildVSR.}
+\paragraph{Generalization to WildVSR.}
 \textbf{[TODO: clean and corruption-average WildVSR WER; does GRID fine-tuning hurt open-vocabulary lip reading, and does our method change that?]}
 
 \paragraph{Takeaways.}
-\textbf{[TODO: 1--2 sentences summarising the main finding and its main caveat (subset sizes, single seed).]}
+\textbf{[TODO: 1--2 sentences summarizing the main finding and its main caveat (subset sizes, single seed).]}
