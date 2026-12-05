@@ -20,7 +20,7 @@ Every 500 steps we decode 300 clips of the validation speakers (s3, s4) with the
     Steps & 2,500 optimizer steps ($\approx$27 epochs), bfloat16 autocast, seed 0 \\
     Trainable & front-end, projection, top $k=3$ Conformer blocks, final LayerNorm (54.2M) \\
     Augmentation & random crop, flip ($p=0.5$), time mask; corruption $p=0$ (Clean FT) or $0.5$ \\
-    Consistency & $\beta=0$ (Clean FT, Aug FT), $\beta=$ \todo{value} (Ours) \\
+    Consistency & $\beta=0$ (Clean FT, Aug FT), $\beta=0.15$ (Ours; ${\approx}20\%$ of the initial loss) \\
     Validation & beam 5 (decoder 0.9 / CTC 0.1), 300 clips from s3, s4, every 500 steps \\
     Hardware & one NVIDIA RTX 5060 Laptop GPU (8\,GB) \\
     \bottomrule
@@ -36,9 +36,9 @@ Every 500 steps we decode 300 clips of the validation speakers (s3, s4) with the
     \toprule
     Run & s/step & Peak memory & Minutes & Best val.\ WER & Selected step \\
     \midrule
-    Clean FT & 0.76 & 4.0\,GiB & \todo{min} & \todo{WER} & \todo{step} \\
-    Aug FT & \todo{s} & \todo{GiB} & \todo{min} & \todo{WER} & \todo{step} \\
-    Ours & \todo{s} & \todo{GiB} & \todo{min} & \todo{WER} & \todo{step} \\
+    Clean FT & 0.76 & 4.0\,GiB & 52.9 & 4.44\% & 2,500 \\
+    Aug FT & 0.76 & 4.0\,GiB & 52.7 & 4.72\% & 2,000 \\
+    Ours & 1.03 & 4.1\,GiB & \todo{min} & \todo{WER} & \todo{step} \\
     \bottomrule
   \end{tabular}
 \end{table}

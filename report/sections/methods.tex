@@ -39,6 +39,6 @@ Let $h_t(\cdot) \in \mathbb{R}^{768}$ be the encoder output at frame $t$ (after 
 \begin{equation}
 \mathcal{L}_{\text{ours}} = \lambda\,\mathcal{L}_{\text{CTC}}(\tilde{\mathbf{x}}) + (1-\lambda)\,\mathcal{L}_{\text{CE}}(\tilde{\mathbf{x}}) + \beta\,\frac{1}{\sum_b T_b}\sum_{b}\sum_{t=1}^{T_b}\big\lVert h_t(\tilde{\mathbf{x}}_b) - \operatorname{sg}\!\left[h_t(\mathbf{x}_b)\right]\big\rVert_2^2 ,
 \end{equation}
-where the CTC and CE terms are computed on the corrupted view only, $\operatorname{sg}$ stops the gradient, so the clean view acts as a fixed target computed with the current weights, and $\beta = $ \todo{value}.
-For clips that were not corrupted the two views are identical, so their term is close to zero.
+where the CTC and CE terms are computed on the corrupted view only, $\operatorname{sg}$ stops the gradient, so the clean view acts as a fixed target computed with the current weights (dropout off, BatchNorm statistics not updated), and $\beta = 0.15$.
+Uncorrupted clips differ from their target only through dropout.
 The term needs one extra forward pass of the clean view through the front-end and encoder, without gradients; plain augmentation ($\beta=0$) and our method ($\beta>0$) differ only in this term.
